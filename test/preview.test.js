@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { readContent } from '../server/api.js'
 import { withMetadata } from '../server/metadata.js'
 import { fields, printDetails } from '../shared/content.js'
-import { preparePrint } from '../src/printAssets.js'
+import { prepareImages, preparePrint } from '../src/printAssets.js'
 
 // Load the JSX without starting a listener or mounting the admin API.
 const vite = await createServer({
@@ -118,6 +118,20 @@ test('Browsers without SVG decode wait for load and surface broken artwork', asy
   const broken = preparePrint(stage, [])
   image.dispatchEvent(new Event('error'))
   await assert.rejects(broken, error => error.type === 'error')
+})
+
+test('A newly selected face stays hidden until all of its pictures are decoded', async () => {
+  assert.match(render('studio'), /class="viewport-3d"[^>]* data-pending="true"/)
+  assert.match(render('bottom'), /id="reader" data-pending="true"/)
+  const slow = Promise.withResolvers()
+  const face = { querySelectorAll: () => [{ decode: () => Promise.resolve() }, { decode: () => slow.promise }] }
+  let decoded = false
+  const ready = prepareImages(face).then(() => { decoded = true })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(decoded, false)
+  slow.resolve()
+  await ready
+  assert.equal(decoded, true)
 })
 
 test('The guest starts on the folded 3D card and uses the envelope date for the header and link', () => {

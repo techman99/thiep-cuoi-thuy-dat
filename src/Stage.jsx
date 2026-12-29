@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Panel, sizes } from './Panel.jsx'
+import { prepareImages } from './printAssets.js'
 import Icon from './Icon.jsx'
 
 export function viewLabels(title, preview = false) {
@@ -36,6 +37,21 @@ export function ViewButtons({ viewer, title, preview = false }) {
     <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
       ref={viewer.view === id ? active : null} onClick={() => viewer.select(id)}>{label}</button>
   ))
+}
+
+// Every change of face mounts new pictures. Keep the face hidden until they are
+// decoded, so the artwork fades in with the text instead of appearing after it.
+function useArtwork() {
+  const face = useRef(null)
+  const [pending, setPending] = useState(true)
+  useLayoutEffect(() => {
+    const show = () => setPending(false)
+    // Broken artwork is reported on the first load. Never leave a later face hidden.
+    const timer = setTimeout(show, 2000)
+    prepareImages(face.current).then(show, show)
+    return () => clearTimeout(timer)
+  }, [])
+  return { ref: face, 'data-pending': pending || undefined }
 }
 
 function Struts({ tier, angle }) {
@@ -91,6 +107,7 @@ function PopUp({ data, angle }) {
 }
 
 function Studio({ data, viewer, controls, mobile }) {
+  const artwork = useArtwork()
   const { camera, size: { w, h } } = viewer
   const { zoom, renderZoom = zoom, tilt, yaw, angle, x, y } = camera
   const opening = 1 - angle / 90
@@ -115,7 +132,7 @@ function Studio({ data, viewer, controls, mobile }) {
     scale3d(${projectedScale}, ${projectedScale}, ${fit})
     rotateX(${tilt - opening * 28}deg) rotateZ(${yaw - (portrait ? 9 : 0)}deg)`
   return (
-    <div className="viewport-3d" style={{ perspective: fit * 1880 }}>
+    <div className="viewport-3d" style={{ perspective: fit * 1880 }} {...artwork}>
       <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{ transform, '--print-scale': printScale, '--art-scale': artScale }}>
         <div className="env-3d card-svg-host"><Panel name="envelope" data={data} /></div>
         <PopUp data={data} angle={angle} />
@@ -126,6 +143,7 @@ function Studio({ data, viewer, controls, mobile }) {
 }
 
 function Reader({ data, viewer, controls, mobile }) {
+  const artwork = useArtwork()
   const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
   const [pw, ph] = sizes[view]
   const margin = mobile ? 12 : 16
@@ -134,7 +152,7 @@ function Reader({ data, viewer, controls, mobile }) {
   // Reuse the layer during movement, then let the SVG repaint at the final zoom.
   const willChange = renderZoom ? 'transform' : undefined
   return (
-    <div id="reader">
+    <div id="reader" {...artwork}>
       <div className="print" style={{ width: pw * fit, height: ph * fit, transform, willChange }}>
         <Panel name={view} data={data} />
       </div>

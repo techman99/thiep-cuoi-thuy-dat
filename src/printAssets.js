@@ -7,12 +7,13 @@ function prepareImage(image) {
   })
 }
 
+// Wait on the actual SVG nodes. A detached Image can trigger a second download
+// when the visible artwork is mounted with the browser cache disabled.
+export function prepareImages(root) {
+  return Promise.all(Array.from(root.querySelectorAll('svg image'), prepareImage))
+}
+
 export async function preparePrint(stage, fonts) {
-  // Wait on the actual SVG nodes. A detached Image can trigger a second download
-  // when the visible artwork is mounted with the browser cache disabled.
-  await Promise.all([
-    ...Array.from(stage.querySelectorAll('svg image'), prepareImage),
-    ...Array.from(fonts, face => face.load()),
-  ])
+  await Promise.all([prepareImages(stage), ...Array.from(fonts, face => face.load())])
   await fonts.ready
 }

@@ -43,6 +43,8 @@ body { margin: 0 }
 
 :is(.guest, .editor)[inert] { visibility: hidden }
 :is(.guest, .editor)[inert] :is(.viewport-3d, #reader) { animation-play-state: paused }
+/* A newly selected face waits for its pictures before it fades in. */
+:is(.viewport-3d, #reader)[data-pending] { visibility: hidden; animation-play-state: paused }
 
 .guest {
     display: flex;
