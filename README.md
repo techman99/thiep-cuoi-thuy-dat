@@ -16,11 +16,12 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chỉnh nội dung
 
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
+- Thiệp tự mở khi tải trang khách hoặc chọn **Thiệp 3D**. Nút **Đặt lại góc nhìn** và phím Home đưa thiệp về giữa mà không làm gián đoạn chuyển động mở thiệp. Nếu thiết bị bật chế độ giảm chuyển động, thiệp hiện ngay ở trạng thái mở.
 - Khi chọn một ô nhập, bản xem trước tự mở mặt thiệp tương ứng và khoanh nhẹ phần đang sửa. Trên điện thoại, phần này hiện ngay phía trên biểu mẫu. Viền chỉ xuất hiện trong trang quản trị và đứng yên nếu thiết bị bật chế độ giảm chuyển động.
 - Nhập **Họ và tên đệm** cùng **Tên** để in họ tên đầy đủ trên tờ hôn lễ. Ví dụ, nhập `Nguyễn Thị` và `Thuỷ`. Với mỗi người, chọn **Tên đã nhập** (Thuỷ), **Đệm + tên** (Thị Thuỷ) hoặc **Họ + tên** (Nguyễn Thuỷ) để hiển thị trên tiêu đề, bao thiệp và thiệp 3D.
 - Lựa chọn được lưu trong `bride.nameStyle` và `groom.nameStyle` với các giá trị `name`, `middle` hoặc `family`. Tệp cũ mặc định dùng `name`. Tên ngắn trên bìa và chữ viết tắt vẫn lấy từ tiếng cuối của tên.
 - Trong **Tiệc cưới**, chọn **Ngày đãi tiệc** để tự điền ngày âm lịch Việt Nam, kể cả tháng nhuận. Bạn có thể sửa tay hoặc xóa ngày âm sau khi chọn ngày dương. Chọn ngày dương khác sẽ tính lại ngày âm. Bỏ trống cả hai ô ngày sẽ dùng ngày của hôn lễ.
-- Trong **Bao thiệp & lời mời**, đặt **Ngày trên bao và vòng tròn 3D** để thay đổi hai vị trí cùng lúc. Giá trị `invitation.envelopeDate` trong JSON có dạng `YYYY-MM-DD`. Nếu bỏ trống hoặc dùng tệp cũ, thiệp lấy ngày lễ. Ngày đãi tiệc và ngày cử hành lễ vẫn độc lập.
+- Trong **Bao thiệp & lời mời**, đặt **Ngày trên bao và vòng tròn 3D** để cập nhật cả ngày trên tiêu đề và bản xem trước liên kết. Giá trị `invitation.envelopeDate` trong JSON có dạng `YYYY-MM-DD`. Nếu bỏ trống hoặc dùng tệp cũ, thiệp lấy ngày lễ. Ngày đãi tiệc và ngày cử hành lễ vẫn độc lập.
 - Dòng tùy chọn để trống sẽ được bỏ qua khi dàn trang. Khi chọn ô trống, bản xem trước tạm chừa chỗ để chỉ vị trí có thể nhập thêm.
 - `{le}` chèn tên buổi lễ vào lời báo tin. `{coDau}` và `{chuRe}` chèn tên ngắn vào lời cảm ơn.
 - Tệp JSON là dữ liệu công khai. Tên khách mời nếu có sẽ hiện với mọi người cùng mở đường dẫn thiệp.

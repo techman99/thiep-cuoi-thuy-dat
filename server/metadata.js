@@ -6,7 +6,7 @@ function escape(value) {
 }
 
 export function withMetadata(html, data, siteUrl) {
-  const { couple, ceremony, date, bride, groom, reception, party, invitation } = printDetails(data)
+  const { couple, ceremony, date, envelopeDate, bride, groom, reception, party, invitation } = printDetails(data)
   const title = escape(`${couple} · ${ceremony.title}`)
   const description = escape(`Trân trọng kính mời bạn xem thiệp cưới 3D của ${bride.displayName} và ${groom.displayName}.`)
   const url = siteUrl && escape(siteUrl.replace(/\/?$/, '/'))
@@ -23,7 +23,7 @@ export function withMetadata(html, data, siteUrl) {
     <title>${title}</title>
     <meta name="description" content="${description}">
     <meta property="og:title" content="${title}">
-    <meta property="og:description" content="Thiệp cưới hoa sen · ${date.short}">
+    <meta property="og:description" content="Thiệp cưới hoa sen · ${envelopeDate.short}">
     <meta property="og:image:alt" content="${title}">
     ${url ? `<meta property="og:url" content="${url}">
     <meta property="og:image" content="${url}art/couple.webp">

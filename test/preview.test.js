@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { readContent } from '../server/api.js'
+import { withMetadata } from '../server/metadata.js'
 import { fields, printDetails } from '../shared/content.js'
 
 // Load the JSX without starting a listener or mounting the admin API.
@@ -14,6 +15,7 @@ const vite = await createServer({
 })
 after(() => vite.close())
 const { Stage, viewLabels } = await vite.ssrLoadModule('/src/Stage.jsx')
+const { Guest } = await vite.ssrLoadModule('/src/Guest.jsx')
 const { EditingField, fieldView } = await vite.ssrLoadModule('/src/fieldPreview.js')
 const draft = readContent().data
 const details = printDetails(draft)
@@ -67,6 +69,20 @@ test('Both crane hinges move with the cover and mirror one another throughout th
   }
 })
 
+test('The guest starts on the folded 3D card and uses the envelope date for the header and link', () => {
+  const data = structuredClone(draft)
+  data.ceremony.date = '2025-06-05'
+  for (const [envelope, expected] of [['2028-11-11', '11.11.2028'], ['', '05.06.2025']]) {
+    data.invitation.envelopeDate = envelope
+    const html = renderToStaticMarkup(createElement(Guest, { data }))
+    assert.match(html, /data-view="studio" aria-pressed="true"/)
+    assert.match(html, /class="upper-flap-3d"[^>]*rotateX\(0deg\)/)
+    assert.ok(html.split('</header>')[0].includes(expected))
+    assert.ok(withMetadata('<!--invitation-meta-->', data).includes(expected))
+    assert.ok(html.includes('NGÀY 05 THÁNG 06 NĂM 2025'))
+  }
+})
+
 test('The only 3D view shows the complete set and increases cutout resolution on zoom', () => {
   const views = viewLabels('Hôn lễ')
   assert.equal(Object.keys(views).length, 7)
@@ -80,6 +96,8 @@ test('The only 3D view shows the complete set and increases cutout resolution on
     return Number(html.match(/--art-scale:([\d.]+)/)[1])
   })
   assert.ok(scales[0] < scales[1] && scales[1] < scales[2])
+  const moving = render('studio', null, details, { zoom: 1.1, renderZoom: 2.85 })
+  assert.equal(Number(moving.match(/--art-scale:([\d.]+)/)[1]), scales[2])
 })
 
 test('Empty guest lines, separators and the time label disappear together', () => {
@@ -95,7 +113,7 @@ test('Empty guest lines, separators and the time label disappear together', () =
   assert.doesNotMatch(render('envelope', null, printDetails(data)), /M14 [\d.]+H124/)
 })
 
-test('The outer envelope and the circular insert print the same date', () => {
+test('The outer envelope and the circular insert centre the same date inside their ornaments', () => {
   const data = structuredClone(draft)
   data.invitation.envelopeDate = '2028-10-24'
   const html = render('studio', null, printDetails(data))
@@ -103,6 +121,12 @@ test('The outer envelope and the circular insert print the same date', () => {
     .matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map(match => match[1])
   assert.deepEqual(parts('envelope').slice(0, 3), ['24', '10', '28'])
   assert.deepEqual(parts('moon'), ['24.10', '2028'])
+  const groups = [...html.matchAll(/class="date-rows" transform="translate\(([^)]+)\)"[^>]*>(.*?)<\/g>/g)]
+  assert.deepEqual(groups.map(match => match[1]), ['69.03 68.81', '65 40'])
+  for (const [, , rows] of groups) {
+    const offsets = [...rows.matchAll(/translate\(0 ([-.\d]+)\)/g)].map(match => Number(match[1]))
+    assert.equal(offsets[0] + offsets.at(-1), 0)
+  }
 })
 
 test('Removing the hall reduces the distance between the venue and address', () => {

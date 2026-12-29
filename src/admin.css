@@ -196,9 +196,9 @@
 }
 .preview-scroll { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain }
 .preview-scroll::-webkit-scrollbar { display: none }
-.preview-views { display: flex; margin: auto; width: max-content; gap: 3px; padding-inline: 8px }
+.preview-views { --tab-fill: var(--accent); display: flex; margin: auto; width: max-content; gap: 3px; padding-inline: 8px }
 .preview-views button { padding: 8px clamp(9px, .8vw, 14px); min-height: 38px }
-.preview-views button[aria-pressed=true] { color: white; background: var(--accent) }
+.preview-views button[aria-pressed=true] { color: white }
 .preview-views button[aria-pressed=true]:focus-visible { outline-color: white }
 .preview-bar > button { padding: 0; width: 34px; flex: none }
 .preview-bar > button:disabled { opacity: .28 }

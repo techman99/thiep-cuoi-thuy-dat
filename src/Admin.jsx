@@ -4,7 +4,7 @@ import { base, login, logout, restoreSession, saveInvitation, staticMode } from 
 import { Guest } from './Guest.jsx'
 import Icon from './Icon.jsx'
 import { Panel } from './Panel.jsx'
-import { Stage, viewLabels, Zoom } from './Stage.jsx'
+import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { EditingField, fieldView } from './fieldPreview.js'
 import { editInvitation } from './editInvitation.js'
 import { useViewer } from './useViewer.js'
@@ -112,7 +112,7 @@ function Field({ group, name, draft, change, focus, problem }) {
     <div className="field">
       <label htmlFor={fieldId}>{label}{required && <span aria-hidden="true"> *</span>}</label>
       {lines ? <textarea {...fieldProps} rows={lines} /> : <input {...fieldProps} type={type || 'text'} />}
-      {name === 'envelopeDate' && <small>Bỏ trống sẽ dùng ngày lễ {formatDate(draft.ceremony.date).short}.</small>}
+      {name === 'envelopeDate' && <small>Ngày này cũng hiện trên tiêu đề. Bỏ trống sẽ dùng ngày lễ {formatDate(draft.ceremony.date).short}.</small>}
       {(lines || hint) && <small>{lines && `Tối đa ${lines} dòng. `}
         {inheritedLunar ? 'Chọn ngày đãi tiệc để tự điền ngày âm. Bỏ trống cả hai ô ngày sẽ dùng ngày lễ.' : hint}
       </small>}
@@ -199,10 +199,8 @@ function PreviewBar({ viewer, title }) {
         <Icon name="chevron" />
       </button>}
       <div className="preview-scroll" onScroll={updateEdges}>
-        <div className="preview-views" ref={strip} role="group" aria-label="Mặt thiệp xem trước">
-          {Object.entries(viewLabels(title)).map(([id, label]) =>
-            <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
-              onClick={() => viewer.select(id)}>{label}</button>)}
+        <div className="preview-views view-tabs" ref={strip} role="group" aria-label="Mặt thiệp xem trước">
+          <ViewButtons viewer={viewer} title={title} />
         </div>
       </div>
       {overflow && <button className="scroll-right" disabled={atEnd} aria-label="Cuộn sang phải" onClick={() => scroll(1)}>

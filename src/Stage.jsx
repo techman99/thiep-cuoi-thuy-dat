@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Panel, sizes } from './Panel.jsx'
 import Icon from './Icon.jsx'
 
@@ -6,6 +7,31 @@ export function viewLabels(title) {
     studio: 'Thiệp 3D', vuquy: title || 'Hôn lễ', bottom: 'Mời tiệc',
     front: 'Bìa trước', back: 'Cảm ơn', envelope: 'Bao ngoài', envBack: 'Lưng bao',
   }
+}
+
+export function ViewButtons({ viewer, title }) {
+  const active = useRef(null)
+  useLayoutEffect(() => {
+    const button = active.current
+    const row = button.parentElement
+    // Measure within the strip so the highlight also follows wrapped or scrolled tabs.
+    function align() {
+      row.style.setProperty('--tab-x', `${button.offsetLeft}px`)
+      row.style.setProperty('--tab-y', `${button.offsetTop}px`)
+      row.style.setProperty('--tab-w', `${button.offsetWidth}px`)
+      row.style.setProperty('--tab-h', `${button.offsetHeight}px`)
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(row)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [viewer.view, title])
+
+  return Object.entries(viewLabels(title)).map(([id, label]) => (
+    <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
+      ref={viewer.view === id ? active : null} onClick={() => viewer.select(id)}>{label}</button>
+  ))
 }
 
 function Struts({ tier, angle }) {
@@ -62,7 +88,7 @@ function PopUp({ data, angle }) {
 
 function Studio({ data, viewer, controls }) {
   const { camera, size: { w, h } } = viewer
-  const { zoom, tilt, yaw, angle, x, y } = camera
+  const { zoom, renderZoom = zoom, tilt, yaw, angle, x, y } = camera
   const opening = 1 - angle / 90
   const portrait = h - controls > w * 1.15
   const fit = Math.max(0.01, Math.min((w - 16) / (portrait ? 700 : 1280), (h - controls - 8) / (portrait ? 1100 : 835)))
@@ -71,11 +97,12 @@ function Studio({ data, viewer, controls }) {
   // Use discrete resolutions so small wheel/pinch movements can reuse the same layer.
   const maxScale = Math.max(2, Math.min(5, Math.floor(7 / (globalThis.devicePixelRatio || 1))))
   const projectedScale = fit * zoom
-  const printScale = projectedScale <= 1 ? 1 : Math.min(maxScale, Math.ceil(projectedScale * 1.6))
+  const resolution = fit * renderZoom
+  const printScale = resolution <= 1 ? 1 : Math.min(maxScale, Math.ceil(resolution * 1.6))
   // The small cutouts can afford 3x on high-DPI phones, like the crane wings.
   // Round 1.5x the projected size up to half steps to avoid shimmer when small.
   const maxArtScale = Math.max(3, maxScale)
-  const artScale = Math.min(maxArtScale, Math.max(1, Math.ceil(projectedScale * 3) / 2))
+  const artScale = Math.min(maxArtScale, Math.max(1, Math.ceil(resolution * 3) / 2))
   const transform = `translate3d(${x}px, ${y + aimY * projectedScale - controls / 2}px, 0)
     scale3d(${projectedScale}, ${projectedScale}, ${fit})
     rotateX(${tilt - opening * 28}deg) rotateZ(${yaw - (portrait ? 9 : 0)}deg)`
@@ -91,13 +118,15 @@ function Studio({ data, viewer, controls }) {
 }
 
 function Reader({ data, viewer, controls }) {
-  const { view, camera: { zoom, x, y }, size: { w, h } } = viewer
+  const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
   const [pw, ph] = sizes[view]
   const fit = Math.max(0, Math.min((w - 32) / pw, (h - controls - 28) / ph))
   const transform = `translate(${x}px, ${y - controls / 2}px) scale(${zoom})`
+  // Reuse the layer during movement, then let the SVG repaint at the final zoom.
+  const willChange = renderZoom ? 'transform' : undefined
   return (
     <div id="reader">
-      <div className="print" style={{ width: pw * fit, height: ph * fit, transform }}>
+      <div className="print" style={{ width: pw * fit, height: ph * fit, transform, willChange }}>
         <Panel name={view} data={data} />
       </div>
     </div>
@@ -105,13 +134,13 @@ function Reader({ data, viewer, controls }) {
 }
 
 export function Stage({ data, viewer, preview = false }) {
-  const controls = !preview && matchMedia('(max-height:580px) and (orientation:landscape)').matches ? 12 : 58
+  const controls = !preview && globalThis.matchMedia?.('(max-height:580px) and (orientation:landscape)').matches ? 12 : 58
   const Scene = viewer.model ? Studio : Reader
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label="Thiệp cưới. Kéo hoặc dùng các phím mũi tên để xoay, dùng hai ngón tay để thu phóng."
       {...viewer.handlers}>
-      <Scene data={data} viewer={viewer} controls={controls} />
+      <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} />
     </div>
   )
 }
@@ -121,7 +150,7 @@ export function Zoom({ viewer }) {
     <div className="zoom">
       <button type="button" aria-label="Thu nhỏ" onClick={() => viewer.magnify(1 / 1.2)}><Icon name="minus" /></button>
       <button type="button" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"
-        onClick={() => viewer.select(viewer.view)}><Icon name="reset" /></button>
+        onClick={viewer.reset}><Icon name="reset" /></button>
       <button type="button" aria-label="Phóng to" onClick={() => viewer.magnify(1.2)}><Icon name="plus" /></button>
     </div>
   )

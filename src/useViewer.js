@@ -1,8 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-const initial = { zoom: 1, tilt: 53, yaw: 9, angle: 90, x: 0, y: 0 }
+const initial = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 const arrows = { ArrowRight: [26, 0], ArrowLeft: [-26, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// Opening the paper and moving the camera run independently.
+function animate(duration, update) {
+  let frame, previous, elapsed = 0
+  function step(time) {
+    // Avoid skipping much of the unfolding if the first paint takes a long time.
+    elapsed += Math.min(80, time - (previous ?? time))
+    previous = time
+    const progress = Math.min(1, elapsed / duration)
+    update(progress)
+    if (progress < 1) frame = requestAnimationFrame(step)
+  }
+  frame = requestAnimationFrame(step)
+  return () => cancelAnimationFrame(frame)
+}
 
 function gap(pointers) {
   const [a, b] = pointers.values()
@@ -11,50 +27,92 @@ function gap(pointers) {
 
 export function useViewer(start = 'studio') {
   const [view, setView] = useState(start)
+  const [replay, setReplay] = useState(0)
+  const [angle, setAngle] = useState(() => reducedMotion() ? 90 : 0)
   const [camera, setCamera] = useState(initial)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const stage = useRef(null)
-  const frame = useRef(0)
+  const position = useRef(initial)
+  const motion = useRef(null)
   const fingers = useRef(new Map())
   const model = view === 'studio'
+  const visible = size.w > 0 && size.h > 0
+
+  useLayoutEffect(() => {
+    if (!model || !visible) return
+    if (reducedMotion()) {
+      setAngle(90)
+      return
+    }
+    setAngle(0)
+    return animate(2300, t => setAngle(45 * (1 - Math.cos(Math.PI * t))))
+  }, [model, visible, replay])
+
+  function place(next, renderZoom) {
+    position.current = next
+    setCamera(renderZoom ? { ...next, renderZoom } : next)
+  }
+
+  function moveTo(to, duration = 0) {
+    motion.current?.cancel()
+    motion.current = null
+    const from = position.current
+    if (!duration || reducedMotion() || from === to) {
+      place(to)
+      return
+    }
+    // Return by the shorter arc, even after several complete rotations.
+    const turn = ((from.yaw - to.yaw) % 360 + 540) % 360 - 180
+    // Prepare the sharper print once instead of reallocating layers mid-zoom.
+    const renderZoom = Math.max(from.zoom, to.zoom)
+    place(from, renderZoom)
+    const cancel = animate(duration, t => {
+      if (t === 1) {
+        motion.current = null
+        place(to)
+        return
+      }
+      const remaining = (1 - t) ** 3
+      place({
+        zoom: to.zoom + (from.zoom - to.zoom) * remaining,
+        x: to.x + (from.x - to.x) * remaining,
+        y: to.y + (from.y - to.y) * remaining,
+        tilt: to.tilt + (from.tilt - to.tilt) * remaining,
+        yaw: to.yaw + turn * remaining,
+      }, renderZoom)
+    })
+    motion.current = { cancel, to }
+  }
+
+  function reset() {
+    fingers.current.clear()
+    moveTo(initial, 420)
+  }
 
   function select(next) {
-    cancelAnimationFrame(frame.current)
+    if (next === view && !model) return reset()
     fingers.current.clear()
+    moveTo(initial)
+    if (next === 'studio' && model) setReplay(n => n + 1)
     setView(next)
-    setCamera(initial)
   }
 
-  function replay() {
-    select('studio')
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
-    setCamera({ ...initial, angle: 0 })
-    const start = performance.now() + 450
-    function step(time) {
-      const f = clamp((time - start) / 2300, 0, 1)
-      const angle = 90 * Math.sin(f * Math.PI / 2)
-      setCamera(old => ({ ...old, angle }))
-      if (f < 1) frame.current = requestAnimationFrame(step)
-    }
-    frame.current = requestAnimationFrame(step)
-  }
-
-  function magnify(ratio) {
-    setCamera(old => {
-      const zoom = clamp(old.zoom * ratio, 0.65, 2.85)
-      return { ...old, zoom, x: zoom <= 1 ? 0 : old.x, y: zoom <= 1 ? 0 : old.y }
-    })
+  function magnify(ratio, smooth = true) {
+    // Queue rapid button presses against the destination, but let gestures take over immediately.
+    const old = (smooth && motion.current?.to) || position.current
+    const zoom = clamp(old.zoom * ratio, 0.65, 2.85)
+    moveTo({ ...old, zoom, x: zoom <= 1 ? 0 : old.x, y: zoom <= 1 ? 0 : old.y }, smooth ? 300 : 0)
   }
 
   function drag(dx, dy, pan) {
-    setCamera(old => {
-      if (pan || !model) {
-        const maxX = size.w * old.zoom * 0.46
-        const maxY = size.h * old.zoom * 0.46
-        return { ...old, x: clamp(old.x + dx, -maxX, maxX), y: clamp(old.y + dy, -maxY, maxY) }
-      }
-      return { ...old, yaw: old.yaw + dx * 0.45, tilt: clamp(old.tilt - dy * 0.36, 6, 84) }
-    })
+    const old = position.current
+    if (pan || !model) {
+      const maxX = size.w * old.zoom * 0.46
+      const maxY = size.h * old.zoom * 0.46
+      moveTo({ ...old, x: clamp(old.x + dx, -maxX, maxX), y: clamp(old.y + dy, -maxY, maxY) })
+    } else {
+      moveTo({ ...old, yaw: old.yaw + dx * 0.45, tilt: clamp(old.tilt - dy * 0.36, 6, 84) })
+    }
   }
 
   function onPointerDown(e) {
@@ -67,7 +125,7 @@ export function useViewer(start = 'studio') {
     if (!old) return
     const before = pointers.size === 2 && gap(pointers)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (before) magnify(gap(pointers) / before)
+    if (before) magnify(gap(pointers) / before, false)
     else if (pointers.size === 1) drag(e.clientX - old.x, e.clientY - old.y, e.shiftKey || camera.zoom > 1.25)
   }
   function release(e) {
@@ -76,7 +134,7 @@ export function useViewer(start = 'studio') {
   function onKeyDown(e) {
     if (e.key === '+' || e.key === '=') magnify(1.2)
     else if (e.key === '-') magnify(1 / 1.2)
-    else if (e.key === 'Home') select(view)
+    else if (e.key === 'Home') reset()
     else if (Object.hasOwn(arrows, e.key)) drag(...arrows[e.key], e.shiftKey)
     else return
     e.preventDefault()
@@ -97,12 +155,12 @@ export function useViewer(start = 'studio') {
     const element = stage.current
     function wheel(e) {
       e.preventDefault()
-      magnify(Math.exp(-0.0015 * e.deltaY))
+      magnify(Math.exp(-0.0015 * e.deltaY), false)
     }
     element.addEventListener('wheel', wheel, { passive: false })
     return () => {
       element.removeEventListener('wheel', wheel)
-      cancelAnimationFrame(frame.current)
+      motion.current?.cancel()
     }
   }, [])
 
@@ -110,5 +168,5 @@ export function useViewer(start = 'studio') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, camera, size, model, handlers, select, replay, magnify }
+  return { view, camera: { ...camera, angle }, size, model, handlers, select, reset, magnify }
 }

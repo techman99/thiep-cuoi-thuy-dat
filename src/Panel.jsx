@@ -78,6 +78,31 @@ function Picture({ file, ...props }) {
   return <image href={art(file)} preserveAspectRatio="none" {...props} />
 }
 
+function DateRows({ x, y, parts, step, size, font, weight, scale, stroke }) {
+  return (
+    <g className="date-rows" transform={`translate(${x} ${y})`} fontFamily={font} fontWeight={weight}
+      fontSize={size} textRendering="geometricPrecision" fill={wine} stroke={stroke && wine} strokeWidth={stroke}>
+      {parts.map((part, i) => (
+        <text key={i} y={size * .34}
+          transform={`translate(0 ${(i - (parts.length - 1) / 2) * step}) scale(${scale} 1)`}>{part}</text>
+      ))}
+    </g>
+  )
+}
+
+// SVG text-anchor centres the advance width, including uneven margins around digits.
+// Measure the visible ink at a fixed resolution, independent of the 3D projection.
+function centerDigits(group, ctx) {
+  const unit = Number(group.getAttribute('font-size')) / 1000
+  ctx.font = `${group.getAttribute('font-weight')} 1000px "${group.getAttribute('font-family')}"`
+  ctx.textAlign = 'center'
+  for (const line of group.children) {
+    const box = ctx.measureText(line.textContent)
+    line.setAttribute('x', (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) * unit / 2)
+    line.setAttribute('y', (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) * unit / 2)
+  }
+}
+
 function Envelope({ data: { envelopeDate: date, couple, invitation } }) {
   const count = useLineCount()
   const rows = stack(156, 177, {
@@ -87,12 +112,10 @@ function Envelope({ data: { envelopeDate: date, couple, invitation } }) {
   return <>
     <rect width="138" height="188" fill="#f7f3e9" />
     <Picture file="medallion.webp" x="26.461" y="19.117" width="86.414" height="101.36" />
-    <FieldArea field="invitation-envelopeDate" x={69} y={58} size={17.29} width={24} extra={27}>
-      <g fontWeight="500">
-        {[date.day, date.month, date.year.slice(-2)].map((part, i) =>
-          <Line x={69} y={56.669 + i * 15.652} size={17.29} scale={0.68} font="Chakra Petch"
-            color={wine} stroke={0.18} key={i}>{part}</Line>)}
-      </g>
+    <FieldArea field="invitation-envelopeDate" x={69} y={61} size={17.29} width={24} extra={27}>
+      {/* The inside edges of the gold frame run from y=37.82 to y=99.79. */}
+      <DateRows x={69.03} y={68.81} parts={[date.day, date.month, date.year.slice(-2)]}
+        step={15.652} size={17.29} font="Chakra Petch" weight={500} scale={.68} stroke={.18} />
     </FieldArea>
     <Line x={69} y={125.5} color={wine} bold scale={1.05} size={5.27} spacing={0.23}>{upper(couple)}</Line>
     <Line field="invitation-envelope" x={69} y={rows.label + 6} size={4.15} spacing={0.47}>{invitation.envelope}</Line>
@@ -290,8 +313,8 @@ function Moon({ data: { ceremony, envelopeDate: date } }) {
         <textPath href={`#${id}`} startOffset="50%">{ceremony.title}</textPath>
       </text>
     </FieldArea>
-    <Line y={35.2} size={14.4} color={wine} scale={0.99} bold>{`${date.day}.${date.month}`}</Line>
-    <Line y={48.6} size={14.2} color={wine} scale={0.975} bold>{date.year}</Line>
+    <DateRows x={65} y={40} parts={[`${date.day}.${date.month}`, date.year]}
+      step={13.4} size={14.4} font="Tinos" weight={700} scale={.99} />
   </>
 }
 
@@ -370,8 +393,11 @@ export const Panel = memo(function Panel({ name, data, box, detail = false }) {
   useLayoutEffect(() => {
     const root = ref.current
     const lines = [...root.querySelectorAll('[data-width]')]
-    if (!lines.length && !editingField) return
+    const date = root.querySelector('.date-rows')
+    const ctx = date && document.createElement('canvas').getContext('2d')
+    if (!lines.length && !date && !editingField) return
     function fit() {
+      if (ctx) centerDigits(date, ctx)
       for (const line of lines) line.removeAttribute('textLength')
       const overflow = lines.filter(line => line.getComputedTextLength() > Number(line.dataset.width))
       for (const line of overflow) line.setAttribute('textLength', line.dataset.width)
