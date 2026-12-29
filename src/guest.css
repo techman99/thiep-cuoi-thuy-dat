@@ -1,0 +1,350 @@
+* {
+    box-sizing: border-box
+}
+
+:root {
+    --wine: #6f1b2a;
+    --gold: #ac8045;
+    --rule: #cdbb9b;
+    --paper: #faf6ec;
+    color: #473428;
+    background: var(--paper);
+    font: 100% "Segoe UI", system-ui, sans-serif
+}
+
+body { margin: 0 }
+
+.loading {
+    display: grid;
+    place-content: center;
+    min-height: 100dvh;
+    text-align: center;
+    color: var(--wine)
+}
+
+.loading button { border: 1px solid var(--rule) }
+
+.guest {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden
+}
+
+header,
+footer {
+    position: relative;
+    flex: none;
+    text-align: center;
+    z-index: 2
+}
+
+header {
+    padding: calc(15px + env(safe-area-inset-top)) 0 13px;
+    border-bottom: 1px solid #d2c3ab
+}
+
+h1 {
+    margin: 0;
+    color: var(--wine);
+    font: normal clamp(2rem, 4.8vh, 3rem)/1.25 "Great Vibes", "Tinos", serif
+}
+
+h1 span {
+    color: var(--gold)
+}
+
+h1 b { display: inline-block; font-weight: inherit; max-width: 100% }
+
+.title p {
+    font: normal .94rem/1.15 Tinos, serif;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin: 3px 0 0;
+    color: #775123
+}
+
+.title i {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    transform: rotate(45deg);
+    background: var(--gold);
+    margin: 0 6px 3px 3px
+}
+
+button {
+    border: 0;
+    border-radius: 30px;
+    color: inherit;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    line-height: 1.25;
+    font-family: inherit;
+    font-size: .94rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 8px 14px;
+    min-height: 40px;
+    touch-action: manipulation
+}
+
+button:hover {
+    background: #eadfc9
+}
+
+button:focus-visible,
+.stage-3d-wrap:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: -3px
+}
+
+.icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+#share {
+    position: absolute;
+    right: clamp(12px, 3vw, 46px);
+    top: 50%;
+    transform: translateY(-50%);
+    border: 1px solid var(--rule);
+    color: var(--wine)
+}
+
+.stage-3d-wrap {
+    min-height: 0;
+    background: radial-gradient(ellipse at 50% 49%, #fffdf5 4%, #f5efe3 59%, #e5dac5);
+    isolation: isolate
+}
+
+.viewport-3d {
+    pointer-events: none
+}
+
+#reader {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none
+}
+
+.print>svg {
+    width: 100%;
+    height: 100%;
+    display: block
+}
+
+.print {
+    flex: none;
+    display: block;
+    box-shadow: 0 10px 25px #48362233, 0 1px 2px #52361129
+}
+
+.fallback { text-align: center; padding: 24px; text-wrap: balance; overflow-wrap: anywhere }
+.fallback img { max-width: 68vw; height: 30vh; object-fit: contain }
+.fallback h2 { color: var(--wine); font-family: Tinos, serif }
+.fallback p { white-space: pre-line }
+
+footer {
+    background: #f9f5ec;
+    border-top: 1px solid #d5c7ac;
+    padding: 10px 8px calc(9px + env(safe-area-inset-bottom))
+}
+
+nav,
+.tools,
+.zoom {
+    display: flex;
+    align-items: center;
+    justify-content: center
+}
+
+nav {
+    gap: 4px
+}
+
+nav button[aria-pressed=true] {
+    background: #eadcc2;
+    color: var(--wine);
+    font-weight: 600
+}
+
+.tools {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 12px
+}
+
+#replay {
+    color: white;
+    background: var(--wine);
+    padding-inline: 20px;
+    box-shadow: 0 3px 10px #47151c22
+}
+
+#replay:hover {
+    background: #8a2937
+}
+
+.zoom {
+    border-radius: 28px;
+    background: #fffcf3e8;
+    box-shadow: 0 2px 8px #64492614;
+    border: 1px solid #bca47f90
+}
+
+.zoom button {
+    padding: 0;
+    width: 41px;
+    height: 40px
+}
+
+#hint {
+    margin: 6px auto 0;
+    color: #786450;
+    font-size: .84rem
+}
+
+#toast:not(:empty) {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 17%;
+    background: #36181cee;
+    color: white;
+    font-size: .94rem;
+    border-radius: 14px;
+    padding: 10px 14px;
+    text-align: center;
+    z-index: 5;
+    max-width: 95vw;
+    overflow-wrap: anywhere
+}
+
+.title { padding-inline: min(13vw, 160px); overflow-wrap: anywhere }
+nav button { white-space: normal; overflow-wrap: anywhere }
+
+@media(max-width:960px) {
+    nav {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 2px;
+        max-width: 530px;
+        margin: auto
+    }
+
+    nav button {
+        grid-column: span 2;
+        min-width: 0;
+        padding: 6px 0;
+        font-size: .875rem
+    }
+
+    nav button:nth-child(5) { grid-column: 2 / span 2 }
+
+    #share {
+        height: 40px;
+        width: 40px;
+        padding: 7px
+    }
+
+    #share span {
+        display: none
+    }
+
+    .title { padding-inline: 10px 56px }
+
+    h1 {
+        font-size: clamp(1.65rem, 8.2vw, 2.5rem)
+    }
+
+    .title p {
+        font-size: .875rem;
+        letter-spacing: .11em
+    }
+
+    footer {
+        padding-top: 6px
+    }
+
+    #hint {
+        margin-top: 4px
+    }
+
+    header {
+        padding-block: calc(10px + env(safe-area-inset-top)) 8px
+    }
+}
+
+@media(max-width:600px) {
+    .title.long h1 { font-size: clamp(1.5rem, 6.2vw, 2rem) }
+}
+
+@media(max-height:580px) and (orientation:landscape) {
+    header {
+        padding: 4px 0
+    }
+
+    h1 {
+        font-size: 1.65rem
+    }
+
+    .title p,
+    #hint {
+        display: none
+    }
+
+    footer {
+        padding-block: 4px
+    }
+
+    nav {
+        display: flex;
+        max-width: 100%;
+        overflow: auto;
+        justify-content: safe center
+    }
+
+    nav button {
+        flex: none;
+        padding-inline: 10px;
+        min-height: 35px;
+        font-size: .875rem
+    }
+
+    #share {
+        right: 10px;
+        min-height: 32px;
+        height: 32px
+    }
+
+    .tools {
+        inset: auto 10px calc(100% + 10px) auto;
+        flex-direction: column;
+        transform: none;
+        gap: 6px
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    * {
+        transition: none !important
+    }
+}

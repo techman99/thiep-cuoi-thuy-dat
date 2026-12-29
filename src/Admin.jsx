@@ -1,0 +1,459 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { cleanContent, fields, formatDate, nameStyles, printDetails, validate } from '../shared/content.js'
+import { base, login, logout, restoreSession, saveInvitation, staticMode } from './api.js'
+import { Guest } from './Guest.jsx'
+import Icon from './Icon.jsx'
+import { Panel } from './Panel.jsx'
+import { Stage, viewLabels, Zoom } from './Stage.jsx'
+import { EditingField, fieldView } from './fieldPreview.js'
+import { editInvitation } from './editInvitation.js'
+import { useViewer } from './useViewer.js'
+import './admin.css'
+
+function Lotus() {
+  return (
+    <svg className="lotus-mark" viewBox="0 0 56 46" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M28 38C16 27 16 16 28 4c12 12 12 23 0 34Z" />
+      <path d="M28 38C16 35 9 26 9 12c5 1 8 3 11 6M28 38c12-3 19-12 19-26-5 1-8 3-11 6" />
+      <path d="M28 38Q9 39 2 23q5 0 11 3m15 12q19 1 26-15-5 0-11 3M16 42q12-4 24 0" />
+    </svg>
+  )
+}
+
+function KeyDialog({ onLogin, onClose, expired }) {
+  const dialog = useRef(null)
+  const input = useRef(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const el = dialog.current
+    el.showModal()
+    input.current.focus()
+    return () => el.close()
+  }, [])
+
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const key = input.current.value
+    if (!/^\d{6}$/.test(key)) {
+      setError('Vui lòng nhập đủ 6 chữ số.')
+      input.current.focus()
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      onLogin(await login(key))
+    } catch (err) {
+      setError(err.message)
+      input.current?.select()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className="key-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-desc"
+      onCancel={e => { e.preventDefault(); onClose() }}>
+      <button type="button" className="close" aria-label="Trở về thiệp" onClick={onClose}><Icon name="close" /></button>
+      <div className="flourish"><Lotus /></div>
+      <h2 id="dialog-title">Quản trị thiệp cưới</h2>
+      <p id="dialog-desc">{expired ? 'Phiên đã hết hạn. Nhập lại mã để giữ bản nháp.' : 'Nhập mã gồm 6 chữ số để chỉnh sửa thiệp.'}</p>
+      <form onSubmit={submit} noValidate>
+        <input ref={input} aria-label="Mã truy cập" aria-invalid={Boolean(error)} aria-describedby="login-error"
+          type="password" inputMode="numeric" maxLength={6} autoComplete="current-password" placeholder="······"
+          readOnly={busy} onInput={e => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ''); setError('') }} />
+        <div role="alert" id="login-error">{error}</div>
+        <button type="submit" className="primary" disabled={busy}>
+          {busy ? 'Đang kiểm tra…' : 'Đăng nhập'}<Icon name="arrow" />
+        </button>
+      </form>
+    </dialog>
+  )
+}
+
+const sections = [
+  { id: 'couple', label: 'Cô dâu & chú rể', icon: 'heart', view: 'vuquy' },
+  { id: 'family', label: 'Thông tin hai gia đình', icon: 'family', view: 'vuquy' },
+  { id: 'ceremony', label: 'Hôn lễ', icon: 'calendar', view: 'vuquy' },
+  { id: 'reception', label: 'Tiệc cưới', icon: 'party', view: 'bottom' },
+  { id: 'invitation', label: 'Bao thiệp & lời mời', icon: 'envelope', view: 'envelope' },
+  { id: 'thanks', label: 'Lời cảm ơn', icon: 'pen', view: 'back' },
+]
+const coupleKeys = ['surname', 'name', 'role']
+const familyKeys = ['father', 'mother', 'address']
+
+const mobile = matchMedia('(max-width: 785px)')
+function watchMobile(callback) {
+  mobile.addEventListener('change', callback)
+  return () => mobile.removeEventListener('change', callback)
+}
+
+function sectionFor({ section, key }) {
+  if (section === 'bride' || section === 'groom') return familyKeys.includes(key) ? 'family' : 'couple'
+  return section
+}
+
+function Field({ group, name, draft, change, focus, problem }) {
+  const { label, type, required, max, lines, hint } = fields[group][name]
+  const fieldId = `${group}-${name}`
+  const inheritedLunar = fieldId === 'reception-lunar' && !draft.reception.date
+  const fieldProps = {
+    id: fieldId, name: fieldId, value: draft[group][name] ?? '', maxLength: max, required,
+    placeholder: inheritedLunar ? draft.ceremony.lunar : undefined,
+    onChange: e => change(group, name, e.target.value),
+    onFocus: () => focus(group, name),
+    onBlur: () => focus(null),
+    'aria-invalid': problem?.section === group && problem.key === name,
+  }
+  return (
+    <div className="field">
+      <label htmlFor={fieldId}>{label}{required && <span aria-hidden="true"> *</span>}</label>
+      {lines ? <textarea {...fieldProps} rows={lines} /> : <input {...fieldProps} type={type || 'text'} />}
+      {name === 'envelopeDate' && <small>Bỏ trống sẽ dùng ngày lễ {formatDate(draft.ceremony.date).short}.</small>}
+      {(lines || hint) && <small>{lines && `Tối đa ${lines} dòng. `}
+        {inheritedLunar ? 'Chọn ngày đãi tiệc để tự điền ngày âm. Bỏ trống cả hai ô ngày sẽ dùng ngày lễ.' : hint}
+      </small>}
+    </div>
+  )
+}
+
+function NameStyle({ group, person, change }) {
+  return (
+    <div className="name-style">
+      <div className="name-preview">Họ tên trên tờ hôn lễ <strong>{person.full || '—'}</strong></div>
+      <div className="style-label">Tên trên tiêu đề, bao thiệp và thiệp 3D</div>
+      <div className="name-options" role="group" aria-label={group === 'bride' ? 'Cách ghi tên cô dâu' : 'Cách ghi tên chú rể'}>
+        {Object.entries(nameStyles).map(([id, label]) =>
+          <button key={id} type="button" data-style={id}
+            aria-pressed={person.nameStyle === id} disabled={!person.nameOptions[id]}
+            onClick={() => change(group, 'nameStyle', id)}>
+            <span>{label}</span>
+            <strong>{person.nameOptions[id] || '—'}</strong>
+          </button>)}
+      </div>
+      {person.surname && person.name.trim().split(/\s+/).length > 2 &&
+        <small>Nếu đã nhập đủ họ tên vào ô “Tên”, hãy để trống ô “Họ và tên đệm”.</small>}
+    </div>
+  )
+}
+
+function SectionFields({ section, details, ...props }) {
+  if (section === 'couple' || section === 'family') {
+    const couple = section === 'couple'
+    return ['bride', 'groom'].map((person, i) => (
+      <fieldset key={person}>
+        <legend>{couple ? ['Cô dâu', 'Chú rể'][i] : ['Nhà gái', 'Nhà trai'][i]}</legend>
+        <div className="field-pair">
+          {(couple ? coupleKeys : familyKeys).map(name =>
+            <Field key={name} group={person} name={name} {...props} />)}
+        </div>
+        {couple && <NameStyle group={person} person={details[person]} change={props.change} />}
+      </fieldset>
+    ))
+  }
+  return (
+    <div className={`field-list ${section}`}>
+      {Object.keys(fields[section]).map(name =>
+        <Field key={name} group={section} name={name} {...props} />)}
+    </div>
+  )
+}
+
+function PreviewBar({ viewer, title }) {
+  const bar = useRef(null)
+  const strip = useRef(null)
+  const [overflow, setOverflow] = useState(false)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+
+  function updateEdges() {
+    const { scrollLeft, clientWidth, scrollWidth } = strip.current.parentElement
+    setAtStart(scrollLeft <= 1)
+    setAtEnd(scrollLeft + clientWidth >= scrollWidth - 1)
+  }
+
+  useLayoutEffect(() => {
+    const row = strip.current
+    const container = bar.current
+    const observer = new ResizeObserver(() => {
+      setOverflow(row.scrollWidth > container.clientWidth)
+      row.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      updateEdges()
+    })
+    observer.observe(container)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [viewer.view, overflow])
+
+  function scroll(direction) {
+    const viewport = strip.current.parentElement
+    viewport.scrollBy({ left: direction * viewport.clientWidth, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="preview-bar" ref={bar}>
+      {overflow && <button className="scroll-left" disabled={atStart} aria-label="Cuộn sang trái" onClick={() => scroll(-1)}>
+        <Icon name="chevron" />
+      </button>}
+      <div className="preview-scroll" onScroll={updateEdges}>
+        <div className="preview-views" ref={strip} role="group" aria-label="Mặt thiệp xem trước">
+          {Object.entries(viewLabels(title)).map(([id, label]) =>
+            <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
+              onClick={() => viewer.select(id)}>{label}</button>)}
+        </div>
+      </div>
+      {overflow && <button className="scroll-right" disabled={atEnd} aria-label="Cuộn sang phải" onClick={() => scroll(1)}>
+        <Icon name="chevron" />
+      </button>}
+    </div>
+  )
+}
+
+function downloadJson(data) {
+  const json = JSON.stringify(cleanContent(data), null, 2) + '\n'
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'invitation.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function Editor({ initial, onExpire, onLeave }) {
+  const [saved, setSaved] = useState(initial)
+  const [draft, setDraft] = useState(initial.data)
+  const [section, setSection] = useState('couple')
+  const [selection, setSelection] = useState(null)
+  const isMobile = useSyncExternalStore(watchMobile, () => mobile.matches)
+  const [showPreview, setShowPreview] = useState(false)
+  const [status, setStatus] = useState('')
+  const [problem, setProblem] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [downloaded, setDownloaded] = useState(false)
+  const viewer = useViewer('vuquy')
+  const data = useMemo(() => printDetails(draft), [draft])
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved.data)
+  const unsaved = dirty && !(staticMode && downloaded)
+
+  useLayoutEffect(() => {
+    // The close-up takes space above the form after the browser has focused the input.
+    if (isMobile && selection?.active) {
+      document.getElementById(selection.field)?.closest('.field')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [isMobile, selection])
+
+  useEffect(() => {
+    if (!unsaved) return
+    function warn(event) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+
+  function change(group, key, value) {
+    if (key === 'nameStyle') setSelection(null)
+    if (key === 'nameStyle' && !viewer.model && viewer.view !== 'envelope') viewer.select('envelope')
+    setDraft(prev => editInvitation(prev, group, key, value))
+    setProblem(null)
+    setStatus('')
+    setDownloaded(false)
+  }
+
+  function openSection(id) {
+    setSelection(null)
+    setSection(id)
+    if (!id) return
+    viewer.select(sections.find(item => item.id === id).view)
+    requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ block: 'start' }))
+  }
+
+  function focus(group, name) {
+    if (!group) {
+      // Keep the mobile close-up in place on blur, so a tap can't move its own target.
+      setSelection(prev => isMobile && prev ? { ...prev, active: false } : null)
+      return
+    }
+    const view = fieldView(group, name, data, viewer.view)
+    setSelection({ field: `${group}-${name}`, view, active: true })
+    viewer.select(view)
+  }
+
+  function togglePreview(visible) {
+    setSelection(null)
+    setShowPreview(visible)
+  }
+
+  function reset() {
+    if (!window.confirm('Bỏ các thay đổi và trở về nội dung đã lưu?')) return
+    setDraft(saved.data)
+    setProblem(null)
+    setStatus('')
+    setDownloaded(false)
+  }
+
+  async function save(download = false) {
+    if (saving) return
+    const error = validate(draft)
+    setProblem(error)
+    setStatus('')
+    if (error) {
+      setShowPreview(false)
+      openSection(sectionFor(error))
+      requestAnimationFrame(() => document.getElementById(`${error.section}-${error.key}`)?.focus())
+      return
+    }
+    if (download || staticMode) {
+      downloadJson(draft)
+      setDownloaded(true)
+      setStatus('Đã tải invitation.json')
+      return
+    }
+    setSaving(true)
+    try {
+      const result = await saveInvitation(draft, saved.version)
+      setSaved(result)
+      setDraft(result.data)
+      setStatus('Đã lưu thay đổi')
+    } catch (err) {
+      if (err.status === 401) onExpire()
+      else setProblem({ message: err.message })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="editor">
+      <div className="admin-bar">
+        <div className="brand"><Lotus />Quản lý thiệp</div>
+        <button className="toggle-editor" aria-controls="editor-sidebar" aria-expanded={!showPreview}
+          onClick={() => togglePreview(!showPreview)}>
+          <Icon name={showPreview ? 'panelOpen' : 'panelClose'} />
+          {showPreview ? 'Hiện khung sửa' : 'Ẩn khung sửa'}
+        </button>
+        <a className="view-link" href={base} target="_blank" rel="noopener noreferrer">
+          Xem thiệp<Icon name="external" />
+        </a>
+        <button className="sign-out" disabled={saving} onClick={() => onLeave(unsaved)} aria-label="Đăng xuất">
+          <Icon name="logout" /><span>Đăng xuất</span>
+        </button>
+      </div>
+      <div className="mobile-toggle">
+        <button aria-pressed={showPreview} onClick={() => togglePreview(true)}><Icon name="eye" />Xem trước</button>
+        <button aria-pressed={!showPreview} onClick={() => togglePreview(false)}><Icon name="pen" />Chỉnh sửa</button>
+      </div>
+      <div className={`workspace${showPreview ? ' showing-preview' : ''}`}>
+        <div className="preview">
+          <PreviewBar viewer={viewer} title={data.ceremony.title} />
+          <EditingField.Provider value={!isMobile && selection?.active ? selection.field : null}>
+            <Stage data={data} viewer={viewer} preview />
+          </EditingField.Provider>
+          <Zoom viewer={viewer} />
+        </div>
+        <div className="sidebar" id="editor-sidebar">
+          {isMobile && selection && (
+            <div className="field-detail" data-active={selection.active} aria-hidden="true">
+              <EditingField.Provider value={selection.field}>
+                <Panel name={selection.view === 'studio' ? 'moon' : selection.view} data={data} detail />
+              </EditingField.Provider>
+            </div>
+          )}
+          <div className="editor-scroll">
+            <div className="sidebar-title">
+              <h2>Nội dung thiệp</h2>
+              {!staticMode && <button className="download" disabled={saving} onClick={() => save(true)}>
+                <Icon name="download" />Tải JSON
+              </button>}
+            </div>
+            {staticMode && <p className="pages-note">Bản GitHub Pages chỉ cho phép tải JSON. Để cập nhật thiệp cho khách, thay tệp data/invitation.json trong dự án rồi xuất bản lại.</p>}
+            <fieldset className="sections" disabled={saving}>
+              {sections.map(({ id, icon, label }) => (
+                <div key={id} className="section" id={`section-${id}`}>
+                  <button className="section-heading" aria-expanded={section === id}
+                    onClick={() => openSection(section === id ? '' : id)}>
+                    <Icon name={icon} />{label}<Icon name="chevron" />
+                  </button>
+                  {section === id && <div className="section-body">
+                    <SectionFields section={id} details={data} draft={draft} change={change} focus={focus} problem={problem} />
+                  </div>}
+                </div>
+              ))}
+            </fieldset>
+          </div>
+        </div>
+        <div className="save-bar">
+          {problem && <div className="form-error" role="alert">{problem.message}</div>}
+          <span className={unsaved && !status ? 'modified' : ''} role="status">
+            {status || (unsaved ? 'Chưa lưu' : 'Đã đồng bộ')}
+          </span>
+          <button disabled={!dirty || saving} onClick={reset}>Hoàn tác</button>
+          <button className="primary" disabled={(!staticMode && !dirty) || saving} onClick={() => save()}>
+            <Icon name={staticMode ? 'download' : 'save'} />
+            {saving ? 'Đang lưu…' : staticMode ? 'Tải JSON' : 'Lưu thay đổi'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Admin({ initial }) {
+  const [session, setSession] = useState(undefined)
+  const [leaving, setLeaving] = useState(false)
+
+  useEffect(() => {
+    if (leaving) {
+      location.replace(base)
+      return
+    }
+    let active = true
+    async function checkSession() {
+      try {
+        const restored = await restoreSession()
+        if (!active) return
+        if (restored) setSession(restored)
+        else if (session?.expiresAt) setSession({ expired: true })
+        else if (session === undefined) setSession(null)
+      } catch {
+        if (active && session === undefined) setSession(null)
+      }
+    }
+    if (session === undefined) checkSession()
+    const timer = session?.expiresAt && setTimeout(
+      () => setSession({ expired: true }), Math.max(0, session.expiresAt - Date.now()),
+    )
+    window.addEventListener('focus', checkSession)
+    window.addEventListener('pageshow', checkSession)
+    if (staticMode) window.addEventListener('storage', checkSession)
+    return () => {
+      active = false
+      clearTimeout(timer)
+      window.removeEventListener('focus', checkSession)
+      window.removeEventListener('pageshow', checkSession)
+      window.removeEventListener('storage', checkSession)
+    }
+  }, [session, leaving])
+
+  async function leave(unsaved) {
+    if (unsaved && !window.confirm('Bạn có thay đổi chưa lưu. Đăng xuất và bỏ các thay đổi?')) return
+    try {
+      if (session?.expiresAt) await logout()
+      setLeaving(true)
+    } catch {
+      window.alert('Không thể đăng xuất. Vui lòng thử lại.')
+    }
+  }
+
+  if (session === undefined || leaving) return <div className="loading" role="status">Đang kiểm tra phiên…</div>
+  return <>
+    {session === null
+      ? <Guest data={initial.data} />
+      : <Editor initial={initial} onExpire={() => setSession({ expired: true })} onLeave={leave} />}
+    {!session?.expiresAt && <KeyDialog onLogin={setSession} onClose={() => leave(session?.expired)} expired={session?.expired} />}
+  </>
+}

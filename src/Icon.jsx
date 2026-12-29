@@ -1,0 +1,27 @@
+const icons = {
+  share: 'M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2',
+  replay: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  minus: 'M5 12h14',
+  reset: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  plus: 'M5 12h14M12 5v14',
+  close: 'M6 6l12 12M6 18L18 6',
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  chevron: 'M6 9l6 6 6-6',
+  panelClose: 'M3 4h18v16H3zM15 4v16M8 9l3 3-3 3',
+  panelOpen: 'M3 4h18v16H3zM15 4v16M11 9l-3 3 3 3',
+  save: 'M5 12l5 5L20 6',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+  logout: 'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',
+  external: 'M10 5H4v15h15v-6M13 4h7v7M20 4l-10 10',
+  pen: 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  heart: 'M12 21 3.7 12.5a5.7 5.7 0 0 1 8.3-7.8 5.7 5.7 0 0 1 8.3 7.8Z',
+  family: 'M3 10l9-7 9 7v11H3zM9 21v-8h6v8',
+  calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
+  party: 'M12 21s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12ZM14.5 9a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  envelope: 'M3 5h18v14H3zM3 6l9 7 9-7',
+}
+
+export default function Icon({ name }) {
+  return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[name]} /></svg>
+}

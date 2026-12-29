@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-pages/
+.env
+.env.*
+!.env.example
+*.log
+.test-output/
+data/*.tmp
+data/.admin-sessions.json

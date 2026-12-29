@@ -1,0 +1,312 @@
+.key-dialog, .editor {
+  --muted: #77695c;
+  --line: #e6ded1;
+  --ivory: #fffdf8;
+  --accent: #791f31;
+  --shadow: 0 1px 3px #4d271409;
+  color: #412f28;
+  font-size: 15px;
+}
+
+.key-dialog {
+  position: fixed;
+  width: min(400px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 36px);
+  border: 1px solid #d2b98e;
+  border-radius: 20px;
+  padding: 32px 38px 86px;
+  text-align: center;
+  background: linear-gradient(var(--ivory) 68%, #fffdf845 100%),
+              url(/art/lotus.webp) center bottom -48px / 104% auto no-repeat, var(--ivory);
+  box-shadow: 0 20px 85px #210e0d38, inset 0 0 0 5px #fffcf750;
+}
+
+.key-dialog::backdrop { background: #2a17155e; backdrop-filter: blur(7px) }
+.key-dialog .close { position: absolute; top: 11px; right: 11px; width: 36px; min-height: 36px; color: var(--muted) }
+.lotus-mark { width: 44px; color: #ae803f; flex: none }
+.flourish { display: flex; gap: 13px; align-items: center; justify-content: center }
+.flourish::before, .flourish::after {
+  content: "";
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c1965c);
+}
+.flourish::after { transform: rotate(180deg) }
+.key-dialog h2 { margin: 14px 0 7px; color: var(--wine); font: 400 32px/1.15 Tinos, serif }
+.key-dialog p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 23px }
+.key-dialog input {
+  width: 100%;
+  height: 54px;
+  border: 1px solid #cebaa0;
+  border-radius: 10px;
+  padding: 0 0 0 .65em;
+  font: 600 26px/1 "Segoe UI", sans-serif;
+  color: var(--wine);
+  text-align: center;
+  letter-spacing: .65em;
+}
+.key-dialog input::placeholder { color: #c4b6a3 }
+.key-dialog input:focus, .editor :is(input,textarea):focus {
+  outline: none;
+  border-color: #aa7542;
+  box-shadow: 0 0 0 3px #b37e3b21;
+}
+.key-dialog #login-error { min-height: 24px; padding: 4px 0; font-size: 13px; color: #a41b29 }
+.primary {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+  padding-inline: 19px;
+  border-radius: 9px;
+  transition: background .2s;
+}
+.primary:hover { background: #922d41 }
+.primary:focus-visible { outline-color: white }
+.key-dialog .primary { width: 100%; min-height: 48px }
+.editor button:disabled, .key-dialog button:disabled { opacity: .56; cursor: default }
+.editor { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--ivory) }
+.editor a { text-decoration: none; color: inherit }
+.editor .icon { width: 18px; height: 18px }
+.admin-bar, .brand, .view-link, .sidebar-title, .preview-bar, .save-bar {
+  display: flex;
+  align-items: center;
+}
+.admin-bar {
+  flex: none;
+  z-index: 1;
+  gap: 15px;
+  padding: calc(14px + env(safe-area-inset-top)) 28px 14px;
+  border-bottom: 1px solid #d8c7ac;
+  box-shadow: var(--shadow);
+}
+.brand { margin-right: auto; color: var(--wine); gap: 12px; font: 400 27px/1.2 Tinos, serif }
+.brand .lotus-mark { width: 40px }
+.view-link, .sign-out { gap: 8px; color: var(--muted); font-size: 14px; font-weight: 500 }
+.view-link:hover { color: var(--accent) }
+.toggle-editor {
+  color: var(--accent);
+  background: #f5edde;
+  border: 1px solid #e6d8c0;
+  border-radius: 10px;
+  margin-right: 8px;
+}
+.sign-out { border-radius: 10px; border: 1px solid #dacdbb }
+.mobile-toggle { display: none }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(425px, 36%, 545px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+}
+.workspace.showing-preview { grid-template-columns: minmax(0, 1fr) }
+.workspace.showing-preview .sidebar { display: none }
+.sidebar { grid-area: 1 / 2; background: #faf8f3; border-left: 1px solid #d9cbba; min-height: 0 }
+.editor-scroll { height: 100%; overflow: auto; padding: 20px 24px 24px; scroll-padding-top: 14px; scrollbar-width: thin }
+.sidebar-title { justify-content: space-between; margin-bottom: 16px; min-height: 36px }
+.sidebar-title h2 { font: 400 24px/1.2 Tinos, serif; margin: 0; color: #382320 }
+.editor button { font-size: 14px }
+.editor button:hover:not(.primary, .section-heading, :disabled, [aria-pressed=true]) { background: #f1eade }
+.editor .download { font-size: 13px; color: var(--wine); min-height: 34px; padding: 6px 10px }
+.editor .download .icon { width: 16px }
+.pages-note { font-size: 13px; color: #675036; line-height: 1.6; margin: 0 0 16px }
+.editor fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+.section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.section + .section { margin-top: 10px }
+.editor .section-heading {
+  min-height: 54px;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 14px 17px;
+  gap: 12px;
+  width: 100%;
+  border-radius: 11px;
+  justify-content: flex-start;
+}
+.section-heading .icon:first-child { color: #996a37; width: 20px; height: 20px }
+.section-heading .icon:last-child { margin-left: auto; width: 16px; color: var(--muted) }
+.section-heading[aria-expanded=true], .section-heading:hover { background: #fffbf4; color: var(--accent) }
+.section-heading[aria-expanded=true] { border-radius: 11px 11px 0 0; border-bottom: 1px solid #f0e6d9 }
+.section-heading[aria-expanded=true] .icon:last-child { transform: rotate(180deg) }
+.section-body { padding: 18px }
+.section-body fieldset + fieldset { margin-top: 20px }
+.section-body legend { color: var(--wine); font: 700 17px/1.2 Tinos, serif; margin: 0 0 12px; padding: 0 }
+.name-preview { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere }
+.name-preview strong { font-weight: 600; color: var(--wine); margin-left: 4px }
+.style-label { font-size: 13.5px; margin-block: 14px 7px; color: #56463d; font-weight: 500 }
+.name-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.name-options button {
+  flex-direction: column;
+  padding: 8px 4px;
+  border-radius: 8px;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+}
+.name-options span { font-size: 12px; color: var(--muted) }
+.name-options strong { font: 700 15px/1.2 Tinos, serif; max-width: 100% }
+.name-options button[aria-pressed=true] { background: #fbf1ee; border-color: var(--accent); color: var(--accent) }
+.name-options button[aria-pressed=true] span { color: inherit }
+.field-list, .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px }
+.field-list .field, .field-pair .field:last-child { grid-column: 1/-1 }
+.field-list:not(.invitation) .field:has(input[type=date],input[type=time]) { grid-column: auto }
+.field label { display: block; margin-bottom: 6px; color: #56463d; font-weight: 500; font-size: 13.5px }
+.field label span { color: var(--accent) }
+.editor :is(input,textarea) {
+  appearance: auto;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14.5px;
+  color: #322822;
+  border: 1px solid #d9d1c6;
+  background: white;
+  border-radius: 7px;
+}
+.editor textarea { resize: vertical; line-height: 1.55 }
+.editor .thanks textarea { min-height: 196px }
+.field small, .name-style small { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--muted) }
+.editor [aria-invalid=true], .key-dialog [aria-invalid=true] { border-color: #b42633 }
+.preview {
+  grid-area: 1 / 1 / 3 / 2;
+  container: preview / inline-size;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f3eddf;
+}
+.preview-bar {
+  flex: none;
+  padding-block: 10px;
+  background: #f8f3e9;
+  border-bottom: 1px solid #dfd2bd;
+}
+.preview-scroll { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain }
+.preview-scroll::-webkit-scrollbar { display: none }
+.preview-views { display: flex; margin: auto; width: max-content; gap: 3px; padding-inline: 8px }
+.preview-views button { padding: 8px clamp(9px, .8vw, 14px); min-height: 38px }
+.preview-views button[aria-pressed=true] { color: white; background: var(--accent) }
+.preview-views button[aria-pressed=true]:focus-visible { outline-color: white }
+.preview-bar > button { padding: 0; width: 34px; flex: none }
+.preview-bar > button:disabled { opacity: .28 }
+.scroll-left svg { transform: rotate(90deg) }
+.scroll-right svg { transform: rotate(-90deg) }
+.preview .zoom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--ivory) }
+.field-highlight {
+  fill: #d8892830;
+  stroke: #b55b22;
+  stroke-width: 1.6px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.turntable-3d .field-highlight { vector-effect: none; stroke-width: .65px }
+@media (prefers-reduced-motion: no-preference) {
+  .field-highlight { animation: highlight-pulse 1.8s ease-in-out infinite }
+}
+@keyframes highlight-pulse {
+  50% { fill-opacity: .4; stroke-opacity: .46 }
+}
+@container preview (max-width: 630px) {
+  .preview-views { gap: 2px }
+  .preview-views button { font-size: 13px; padding-inline: 6px }
+}
+@container preview (max-width: 560px) {
+  .preview-scroll { scroll-snap-type: x mandatory }
+  .preview-views { padding: 0; gap: 0; --visible: 4 }
+  .preview-views button {
+    width: calc((100cqw - 68px) / var(--visible));
+    scroll-snap-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 3px;
+  }
+}
+@container preview (max-width: 365px) {
+  .preview-views { --visible: 3 }
+}
+.save-bar {
+  grid-area: 2 / 2;
+  gap: 8px;
+  padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid #d9cbba;
+  background: var(--ivory);
+}
+.save-bar span { font-size: 13px; margin-right: auto; color: #5b6645 }
+.save-bar .modified { color: #96592b }
+.save-bar .modified::before { content: ""; display: inline-block; vertical-align: 2px; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #c38130 }
+.form-error { flex: 1 0 100%; font-size: 13px; color: #9c2432 }
+.save-bar button { padding-inline: 12px }
+.save-bar .primary { min-height: 44px; padding-inline: 18px }
+
+@media (width > 785px) {
+  .workspace.showing-preview .save-bar { display: none }
+}
+
+@media (max-width: 785px) {
+  .admin-bar { gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px }
+  .toggle-editor { display: none }
+  .brand { font-size: 22px; gap: 7px }
+  .brand .lotus-mark { width: 32px }
+  .view-link { font-size: 13px; gap: 6px }
+  .sign-out { width: 36px; min-height: 36px; padding: 0 }
+  .sign-out span { display: none }
+  .mobile-toggle { display: flex; flex: none; justify-content: center; background: #faf8f3; border-bottom: 1px solid var(--line) }
+  .mobile-toggle button { width: 50%; height: 45px; border-radius: 0; color: var(--muted) }
+  .mobile-toggle button[aria-pressed=true] { color: var(--accent); box-shadow: inset 0 -2px var(--accent) }
+  .workspace { grid-template-columns: minmax(0,1fr) }
+  .workspace:not(.showing-preview) .preview { display: none }
+  .preview, .sidebar { grid-area: 1 / 1 }
+  .save-bar { grid-area: 2 / 1 }
+  .sidebar, .save-bar { border-left: 0 }
+  .sidebar { display: flex; flex-direction: column }
+  .editor-scroll { flex: 1; padding: 12px 14px 24px; scroll-padding-bottom: 12px }
+  .field-detail {
+    flex: none;
+    height: clamp(60px, 11dvh, 100px);
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--ivory);
+    overflow: hidden;
+  }
+  .field-detail svg { display: block; width: 100%; height: 100% }
+  .field-detail svg > :not(.field-area, defs) { visibility: hidden }
+  .field-detail[data-active=false] .field-highlight { visibility: hidden; animation: none }
+  .section-body { padding: 14px }
+  .sidebar-title { margin-bottom: 10px }
+  .sidebar-title h2 { font-size: 21px }
+  .save-bar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 4px }
+  .save-bar .primary { padding-inline: 13px }
+  .editor :is(input, textarea) { font-size: 16px }
+  .preview-bar { padding-block: 6px }
+}
+
+@media (max-width: 375px) {
+  .key-dialog { padding-inline: 20px }
+  .field-pair { grid-template-columns: minmax(0, 1fr) }
+  .save-bar span { font-size: 12px }
+  .save-bar button, .save-bar .primary { padding-inline: 8px; font-size: 13px }
+  .brand { font-size: 19px }
+  .brand .lotus-mark { width: 25px }
+}
+
+@media (max-height: 510px) {
+  .key-dialog { padding-block: 14px 28px; background: var(--ivory) }
+  .key-dialog h2 { margin-top: 0; font-size: 27px }
+  .key-dialog p { margin-bottom: 10px }
+  .key-dialog .flourish { display: none }
+}

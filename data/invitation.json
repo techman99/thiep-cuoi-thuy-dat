@@ -1,0 +1,49 @@
+{
+  "bride": {
+    "name": "Thuỷ",
+    "surname": "Nguyễn",
+    "nameStyle": "family",
+    "role": "Thứ Nữ",
+    "father": "Nguyễn Văn Chi",
+    "mother": "Nguyễn Thị Sinh",
+    "address": "Thôn Hải Minh, Xã Hải Hậu, Tỉnh Ninh Bình"
+  },
+  "groom": {
+    "name": "Đạt",
+    "surname": "Nguyễn Hoàng",
+    "nameStyle": "middle",
+    "role": "Út Nam",
+    "father": "Nguyễn Văn Lý",
+    "mother": "Trần Thị Hoa",
+    "address": "Thôn Hải Bắc, Xã Hải Hậu, Tỉnh Ninh Bình"
+  },
+  "ceremony": {
+    "title": "Lễ Cưới",
+    "date": "2025-06-05",
+    "time": "08:30",
+    "lunar": "Nhằm ngày 10 tháng 05 năm Ất Tỵ",
+    "announcement": "Trân trọng báo tin {le} của con chúng tôi",
+    "location": "Hôn lễ được cử hành tại tư gia"
+  },
+  "reception": {
+    "date": "",
+    "time": "11:00",
+    "lunar": "",
+    "venueType": "Trung tâm hội nghị và tiệc cưới",
+    "venue": "For You Luxury",
+    "hall": "Sảnh Lavender",
+    "address": "Công viên Trung Tâm Đường 2 Tháng 9, TP. Đà Nẵng"
+  },
+  "invitation": {
+    "envelopeDate": "2027-02-21",
+    "envelope": "Trân Trọng Kính Mời",
+    "greeting": "Trân trọng kính mời",
+    "guest": "Bạn Tâm",
+    "message": "Đến tham dự buổi tiệc chung vui\nCùng gia đình chúng tôi tại",
+    "welcome": "Sự hiện diện của Quý Khách\nLà niềm vinh hạnh cho gia đình chúng tôi"
+  },
+  "thanks": {
+    "message": "Sự tham dự của Quý Khách khiến ngày cưới\ncủa vợ chồng {coDau} & {chuRe} trở nên trọn vẹn và đáng nhớ hơn!\nChân thành cảm ơn Quý Khách đã đến chung vui cùng gia đình.\nGia đình rất hân hạnh được đón tiếp!",
+    "closing": "Thank You"
+  }
+}
