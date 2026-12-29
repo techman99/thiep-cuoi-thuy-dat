@@ -43,9 +43,11 @@ Các biến tùy chọn gồm `HOST` (mặc định `127.0.0.1`), `PORT` (mặc 
 
 ## Bản tĩnh cho GitHub Pages
 
-Chạy `npm run build:pages` và xuất bản **nội dung thư mục `dist-pages/`**. Đường dẫn gốc mặc định là `/thiep-cuoi-thuy-dat/`. Đặt `PAGES_BASE` nếu cần dùng đường dẫn khác, ví dụ `/` cho tên miền riêng.
+Mở [thiệp cưới](https://techman99.github.io/thiep-cuoi-thuy-dat/) hoặc [trang quản trị](https://techman99.github.io/thiep-cuoi-thuy-dat/admin/). Trong **Settings → Pages**, chọn nguồn **GitHub Actions**. Khi có thay đổi trên `main`, [quy trình triển khai](.github/workflows/pages.yml) kiểm thử, chạy `npm run build:pages` và chỉ xuất bản **nội dung thư mục `dist-pages/`**. Có thể chạy lại trong **Actions → Deploy invitation to GitHub Pages → Run workflow** trên `main`.
 
-Trên Pages, `/thiep-cuoi-thuy-dat/admin/` mở trình sửa, xem trước và tải JSON bằng mã mặc định. Trình duyệt chỉ lưu thời điểm hết hạn 72 giờ trong `localStorage`. Việc kiểm tra mã ở trình duyệt chỉ giới hạn giao diện. Pages không có máy chủ ghi tệp. Để khách nhận bản mới, thay `data/invitation.json` trong dự án bằng bản tải về rồi build và xuất bản lại. Có thể dùng `npm run dev` để sửa trực tiếp tệp trước khi build.
+Trên Pages, trang quản trị cho phép chỉnh sửa, xem trước và tải JSON bằng mã mặc định. Trình duyệt chỉ lưu thời điểm hết hạn 72 giờ trong `localStorage`. Việc kiểm tra mã ở trình duyệt chỉ giới hạn giao diện. Pages không có máy chủ ghi tệp. Để cập nhật thiệp, thay `data/invitation.json` bằng tệp đã tải hoặc chỉnh sửa bằng `npm run dev` trên máy, sau đó commit và đẩy thay đổi lên `main`.
+
+Đường dẫn gốc mặc định là `/thiep-cuoi-thuy-dat/`. Đặt `PAGES_BASE` nếu cần dùng đường dẫn khác, ví dụ `/` cho tên miền riêng.
 
 ## Kiểm tra
 
