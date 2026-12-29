@@ -6,11 +6,11 @@
 
 Mở [thiệp dành cho khách](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/) hoặc [trang quản trị](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/admin). Đăng nhập bằng mã quản trị và chọn **Lưu thay đổi**. Khách sẽ nhận nội dung mới khi tải lại hoặc quay lại thẻ đang mở thiệp. Phiên đăng nhập có thời hạn 72 giờ.
 
-Cloudflare dùng JSON trong Git cho đến khi quản trị viên lưu thay đổi đầu tiên. Sau đó, bản đã lưu trong Durable Object `INVITATION` được giữ qua các lần triển khai mã mới. Trang khách, bản xem trước khi chia sẻ và đường dẫn `/data/invitation.json` cùng đọc dữ liệu này. Chọn **Tải JSON** để sao lưu. GitHub Pages và tệp trên máy vẫn dùng dữ liệu riêng.
+Cloudflare dùng JSON trong Git cho đến khi quản trị viên lưu thay đổi đầu tiên. Sau đó, bản đã lưu trong Durable Object `INVITATION` được giữ qua các lần triển khai mã mới. Trang khách, bản xem trước khi chia sẻ và đường dẫn `/data/invitation.json` cùng đọc dữ liệu này. Chọn **Tải JSON** để sao lưu. Tệp trên máy vẫn dùng dữ liệu riêng.
 
 ### Triển khai lại
 
-Mỗi lần đẩy mã lên `main` của [techman99/thiep-cuoi-thuy-dat](https://github.com/techman99/thiep-cuoi-thuy-dat), Cloudflare Workers Builds chạy `npm run build` rồi `npx wrangler deploy` từ thư mục gốc. Có thể xem tiến trình trong **Workers & Pages → thiep-cuoi-thuy-dat → Deployments**. GitHub Pages vẫn triển khai độc lập qua GitHub Actions. Khi chỉ sửa nội dung trong trang quản trị Cloudflare, bạn chỉ cần bấm **Lưu thay đổi**.
+Mỗi lần đẩy mã lên `main` của [techman99/thiep-cuoi-thuy-dat](https://github.com/techman99/thiep-cuoi-thuy-dat), Cloudflare Workers Builds chạy `npm run build` rồi `npx wrangler deploy` từ thư mục gốc. Có thể xem tiến trình trong **Workers & Pages → thiep-cuoi-thuy-dat → Deployments**. [GitHub Actions](.github/workflows/checks.yml) chỉ chạy kiểm thử. Khi chỉ sửa nội dung trong trang quản trị Cloudflare, bạn chỉ cần bấm **Lưu thay đổi**.
 
 Để triển khai thủ công từ máy, dùng Node.js 24 và chạy các lệnh sau tại thư mục gốc của dự án. Nếu đã đăng nhập Wrangler trên máy thì có thể bỏ qua bước đăng nhập.
 
@@ -66,11 +66,9 @@ Trình duyệt giữ cookie HttpOnly. Máy chủ lưu mã băm của phiên và 
 
 Các biến tùy chọn gồm `HOST` (mặc định `127.0.0.1`), `PORT` (mặc định `3000`) và `SITE_URL` (địa chỉ công khai của thiệp để tạo liên kết chia sẻ).
 
-## Bản tĩnh cho GitHub Pages
+## Xuất bản tĩnh trên máy
 
-Mở [thiệp cưới](https://techman99.github.io/thiep-cuoi-thuy-dat/) hoặc [trang quản trị](https://techman99.github.io/thiep-cuoi-thuy-dat/admin/). Trong **Settings → Pages**, chọn nguồn **GitHub Actions**. Khi có thay đổi trên `main`, [quy trình triển khai](.github/workflows/pages.yml) kiểm thử, chạy `npm run build:pages` và chỉ xuất bản **nội dung thư mục `dist-pages/`**. Có thể chạy lại trong **Actions → Deploy invitation to GitHub Pages → Run workflow** trên `main`.
-
-Trên Pages, trang quản trị cho phép chỉnh sửa, xem trước và tải JSON bằng mã mặc định. Trình duyệt chỉ lưu thời điểm hết hạn 72 giờ trong `localStorage`. Việc kiểm tra mã ở trình duyệt chỉ giới hạn giao diện. Pages không có máy chủ ghi tệp. Để cập nhật thiệp, thay `data/invitation.json` bằng tệp đã tải hoặc chỉnh sửa bằng `npm run dev` trên máy, sau đó commit và đẩy thay đổi lên `main`.
+GitHub Pages đã ngừng triển khai. Nếu cần một bản tĩnh để kiểm tra trên máy, chạy `npm run build:pages` để tạo thư mục `dist-pages/`. Bản tĩnh dùng `data/invitation.json` trong dự án. Trang quản trị của bản này chỉ hỗ trợ chỉnh sửa, xem trước và tải JSON về máy.
 
 Đường dẫn gốc mặc định là `/thiep-cuoi-thuy-dat/`. Đặt `PAGES_BASE` nếu cần dùng đường dẫn khác, ví dụ `/` cho tên miền riêng.
 
