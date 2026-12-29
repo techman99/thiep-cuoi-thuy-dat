@@ -41,6 +41,7 @@ footer {
 }
 
 header {
+    --share-inset: max(clamp(12px, 3vw, 46px), env(safe-area-inset-right));
     padding: calc(15px + env(safe-area-inset-top)) 0 13px;
     border-bottom: 1px solid #d2c3ab
 }
@@ -123,7 +124,7 @@ button:focus-visible,
 
 #share {
     position: absolute;
-    right: clamp(12px, 3vw, 46px);
+    right: var(--share-inset);
     top: 50%;
     transform: translateY(-50%);
     border: 1px solid var(--rule);
@@ -303,9 +304,14 @@ nav button { white-space: normal; overflow-wrap: anywhere }
         font-size: .875rem
     }
 
+    header {
+        --share-size: 40px;
+        padding-block: calc(10px + env(safe-area-inset-top)) 8px
+    }
+
     #share {
-        height: 40px;
-        width: 40px;
+        height: var(--share-size);
+        width: var(--share-size);
         padding: 7px
     }
 
@@ -313,7 +319,10 @@ nav button { white-space: normal; overflow-wrap: anywhere }
         display: none
     }
 
-    .title { padding-inline: 10px 56px }
+    .title {
+        container-type: inline-size;
+        padding-inline: calc(var(--share-inset) + var(--share-size) + 6px)
+    }
 
     h1 {
         font-size: clamp(1.65rem, 8.2vw, 2.5rem)
@@ -331,18 +340,15 @@ nav button { white-space: normal; overflow-wrap: anywhere }
     #hint {
         margin-top: 4px
     }
-
-    header {
-        padding-block: calc(10px + env(safe-area-inset-top)) 8px
-    }
 }
 
 @media(max-width:600px) {
-    .title.long h1 { font-size: clamp(1.35rem, 6.6vw, 2rem) }
+    .title.long h1 { font-size: clamp(1.125rem, 8.8cqi, 2rem) }
 }
 
 @media(max-height:580px) and (orientation:landscape) {
     header {
+        --share-inset: max(10px, env(safe-area-inset-right));
         padding: 4px 0
     }
 
@@ -374,7 +380,6 @@ nav button { white-space: normal; overflow-wrap: anywhere }
     }
 
     #share {
-        right: 10px;
         min-height: 32px;
         height: 32px
     }
