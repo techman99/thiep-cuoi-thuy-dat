@@ -1,6 +1,28 @@
 # Thiệp cưới 3D
 
-Ứng dụng React dùng Vite và máy chủ Node.js. Nội dung dùng chung của thiệp nằm trong [data/invitation.json](data/invitation.json). Hình trang trí và phông chữ nằm trong `public/`.
+Ứng dụng React dùng Vite. Dữ liệu ban đầu nằm trong [data/invitation.json](data/invitation.json). Hình trang trí và phông chữ nằm trong `public/`.
+
+## Bản Cloudflare Workers
+
+Mở [thiệp dành cho khách](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/) hoặc [trang quản trị](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/admin). Đăng nhập bằng mã quản trị và chọn **Lưu thay đổi**. Khách sẽ nhận nội dung mới khi tải lại hoặc quay lại thẻ đang mở thiệp. Phiên đăng nhập có thời hạn 72 giờ.
+
+Cloudflare dùng JSON trong Git cho đến khi quản trị viên lưu thay đổi đầu tiên. Sau đó, bản đã lưu trong Durable Object `INVITATION` được giữ qua các lần triển khai mã mới. Trang khách, bản xem trước khi chia sẻ và đường dẫn `/data/invitation.json` cùng đọc dữ liệu này. Chọn **Tải JSON** để sao lưu. GitHub Pages và tệp trên máy vẫn dùng dữ liệu riêng.
+
+### Triển khai lại
+
+Dùng Node.js 24 và chạy các lệnh sau tại thư mục gốc của dự án. Nếu đã đăng nhập Wrangler trên máy thì có thể bỏ qua bước đăng nhập.
+
+```sh
+npm ci
+npx wrangler login
+npm test
+npm run test:cloudflare
+npm run deploy:cloudflare
+```
+
+Lệnh triển khai dùng [wrangler.jsonc](wrangler.jsonc) và bản Vite trong `dist/`. Giữ nguyên tên Worker, lớp `Invitation` và lịch sử migration để tiếp tục dùng dữ liệu cũ. Mã quản trị nằm trong secret `ADMIN_KEY` của Worker. Để đặt hoặc thay mã, chạy `npx wrangler secret put ADMIN_KEY` rồi nhập đúng 6 chữ số khi được hỏi. Việc đổi mã sẽ làm mất hiệu lực của phiên cũ.
+
+Để thử trên máy, tạo `.dev.vars` chứa `ADMIN_KEY` với một mã thử riêng, rồi chạy `npm run dev:cloudflare`. Lệnh `npm run test:cloudflare` kiểm tra API trên bộ nhớ tạm cục bộ. Không đưa mã quản trị hay tệp chứa thông tin đăng nhập vào Git.
 
 ## Chạy trên máy
 

@@ -6,5 +6,7 @@ dist-pages/
 !.env.example
 *.log
 .test-output/
+.wrangler/
+.dev.vars*
 data/*.tmp
 data/.admin-sessions.json
