@@ -40,6 +40,8 @@ function Share() {
 export function Guest({ data }) {
   const details = useMemo(() => printDetails(data), [data])
   const viewer = useViewer()
+  const mobile = viewer.size.w > 0 && viewer.size.w <= 960
+  const replayLabel = viewer.model ? 'Mở lại thiệp' : 'Mở thiệp 3D'
   const { bride, groom, ceremony, envelopeDate } = details
   return (
     <div className="guest">
@@ -48,15 +50,16 @@ export function Guest({ data }) {
           <h1><b>{bride.displayName} <span>&amp;</span></b> <b>{groom.displayName}</b></h1>
           <p>{ceremony.title} <i /> {envelopeDate.short}</p>
         </div>
-        <Share />
+        {!mobile && <Share />}
       </header>
-      <Stage data={details} viewer={viewer} />
+      <Stage data={details} viewer={viewer} mobile={mobile} />
       <footer>
         <div className="tools">
-          <button id="replay" onClick={() => viewer.select('studio')}>
-            <Icon name="replay" />{viewer.model ? 'Mở lại thiệp' : 'Mở thiệp 3D'}
+          <button id="replay" aria-label={replayLabel} onClick={() => viewer.select('studio')}>
+            <Icon name="replay" /><span>{replayLabel}</span>
           </button>
           <Zoom viewer={viewer} />
+          {mobile && <Share />}
         </div>
         <nav className="view-tabs" aria-label="Các mặt thiệp">
           <ViewButtons viewer={viewer} title={ceremony.title} />

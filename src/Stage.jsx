@@ -21,6 +21,9 @@ export function ViewButtons({ viewer, title, preview = false }) {
       row.style.setProperty('--tab-y', `${button.offsetTop}px`)
       row.style.setProperty('--tab-w', `${button.offsetWidth}px`)
       row.style.setProperty('--tab-h', `${button.offsetHeight}px`)
+      if (!preview && row.scrollWidth > row.clientWidth) {
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
     }
     align()
     const observer = new ResizeObserver(align)
@@ -87,12 +90,16 @@ function PopUp({ data, angle }) {
   )
 }
 
-function Studio({ data, viewer, controls }) {
+function Studio({ data, viewer, controls, mobile }) {
   const { camera, size: { w, h } } = viewer
   const { zoom, renderZoom = zoom, tilt, yaw, angle, x, y } = camera
   const opening = 1 - angle / 90
-  const portrait = h - controls > w * 1.15
-  const fit = Math.max(0.01, Math.min((w - 16) / (portrait ? 700 : 1280), (h - controls - 8) / (portrait ? 1100 : 835)))
+  const portrait = h - controls.bottom > w * 1.15
+  const portraitWidth = mobile ? 665 : 700
+  const fit = Math.max(0.01, Math.min(
+    (w - controls.side - 16) / (portrait ? portraitWidth : 1280),
+    (h - controls.bottom - 8) / (portrait ? 1100 : 835),
+  ))
   const aimY = (portrait ? -24 : 119) - opening * 194
   // The browser paints each 3D face before applying the camera transform.
   // Use discrete resolutions so small wheel/pinch movements can reuse the same layer.
@@ -104,7 +111,7 @@ function Studio({ data, viewer, controls }) {
   // Round 1.5x the projected size up to half steps to avoid shimmer when small.
   const maxArtScale = Math.max(3, maxScale)
   const artScale = Math.min(maxArtScale, Math.max(1, Math.ceil(resolution * 3) / 2))
-  const transform = `translate3d(${x}px, ${y + aimY * projectedScale - controls / 2}px, 0)
+  const transform = `translate3d(${x}px, ${y + aimY * projectedScale - controls.bottom / 2}px, 0)
     scale3d(${projectedScale}, ${projectedScale}, ${fit})
     rotateX(${tilt - opening * 28}deg) rotateZ(${yaw - (portrait ? 9 : 0)}deg)`
   return (
@@ -118,11 +125,12 @@ function Studio({ data, viewer, controls }) {
   )
 }
 
-function Reader({ data, viewer, controls }) {
+function Reader({ data, viewer, controls, mobile }) {
   const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
   const [pw, ph] = sizes[view]
-  const fit = Math.max(0, Math.min((w - 32) / pw, (h - controls - 28) / ph))
-  const transform = `translate(${x}px, ${y - controls / 2}px) scale(${zoom})`
+  const margin = mobile ? 12 : 16
+  const fit = Math.max(0, Math.min((w - controls.side - margin * 2) / pw, (h - controls.bottom - 28) / ph))
+  const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${zoom})`
   // Reuse the layer during movement, then let the SVG repaint at the final zoom.
   const willChange = renderZoom ? 'transform' : undefined
   return (
@@ -134,14 +142,15 @@ function Reader({ data, viewer, controls }) {
   )
 }
 
-export function Stage({ data, viewer, preview = false }) {
-  const controls = !preview && globalThis.matchMedia?.('(max-height:580px) and (orientation:landscape)').matches ? 12 : 58
+export function Stage({ data, viewer, preview = false, mobile = false }) {
+  const sideTools = !preview && globalThis.matchMedia?.('(max-height:580px) and (orientation:landscape)').matches
+  const controls = { bottom: sideTools ? 12 : 58, side: sideTools && mobile ? 52 : 0 }
   const Scene = viewer.model ? Studio : Reader
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label="Thiệp cưới. Kéo hoặc dùng các phím mũi tên để xoay, dùng hai ngón tay để thu phóng."
       {...viewer.handlers}>
-      <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} />
+      <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} mobile={mobile} />
     </div>
   )
 }
