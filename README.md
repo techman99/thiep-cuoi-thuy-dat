@@ -6,7 +6,24 @@
 
 Mở [thiệp dành cho khách](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/) hoặc [trang quản trị](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/admin). Đăng nhập bằng mã quản trị và chọn **Lưu thay đổi**. Khách sẽ nhận nội dung mới khi tải lại hoặc quay lại thẻ đang mở thiệp. Phiên đăng nhập có thời hạn 72 giờ.
 
-Cloudflare dùng JSON trong Git cho đến khi quản trị viên lưu thay đổi đầu tiên. Sau đó, bản đã lưu trong Durable Object `INVITATION` được giữ qua các lần triển khai mã mới. Trang khách, bản xem trước khi chia sẻ và đường dẫn `/data/invitation.json` cùng đọc dữ liệu này. Chọn **Tải JSON** để sao lưu. Tệp trên máy vẫn dùng dữ liệu riêng.
+Nội dung thiệp trên Cloudflare nằm trong bảng SQLite `invitations` của Durable Object `wedding`. Trang khách, bản xem trước khi chia sẻ, trang quản trị và [JSON công khai](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/data/invitation.json) cùng đọc dòng `id = 'wedding'`. Chọn **Tải JSON** trong trang quản trị để sao lưu trước khi sửa.
+
+### Xem và sửa dữ liệu trong Cloudflare
+
+1. Vào **Compute → Durable Objects → thiep-cuoi-thuy-dat_Invitation → Data Studio**.
+2. Chọn tìm theo tên, nhập `wedding` rồi mở bảng **invitations**.
+3. Chỉnh ô cần đổi và lưu. Giữ nguyên `id` và dùng chuỗi rỗng `''` cho các mục tùy chọn cần bỏ trống. Tải lại thiệp để xem thay đổi.
+
+Mỗi trường có một cột, ví dụ `bride.name` tương ứng `bride_name`, `invitation.envelopeDate` tương ứng `invitation_envelope_date`. Có thể xem nhanh trong thẻ **Query** bằng câu lệnh sau.
+
+```sql
+SELECT id, bride_name, groom_name, ceremony_date, reception_date, reception_venue
+FROM invitations WHERE id = 'wedding';
+```
+
+Các thay đổi trong Data Studio áp dụng trực tiếp cho trang đang chạy. Nhập ngày dạng `YYYY-MM-DD` và giờ dạng `HH:MM`. Muốn tự tính ngày âm lịch khi đổi ngày đãi tiệc, hãy sửa qua `/admin`. Nếu đang mở bản nháp cũ, hãy tải bản nháp xuống rồi tải lại trang quản trị trước khi sửa tiếp.
+
+[Mã khởi tạo bảng](cloudflare/invitations.js) ưu tiên nội dung đã lưu ở khóa KV `invitation` khi tạo dòng lần đầu. Nếu chưa từng lưu, Worker lấy dữ liệu ban đầu từ `data/invitation.json`. Bản KV cũ được giữ để dự phòng tại thời điểm chuyển đổi. Sau đó mọi lần đọc và ghi trên Cloudflare đều dùng SQL. Triển khai mã mới hoặc sửa tệp JSON trong Git không ghi đè dòng đã lưu. Hai bảng `sessions` và `attempts` dành cho đăng nhập.
 
 ### Triển khai lại
 

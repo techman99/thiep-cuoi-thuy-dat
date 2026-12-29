@@ -5,6 +5,7 @@ import seed from '../data/invitation.json'
 import { cleanContent, validate } from '../shared/content.js'
 import { sessionDurationMs } from '../shared/session.js'
 import { withMetadata } from '../server/metadata.js'
+import { initializeInvitations, invitationId, readInvitation, updateInvitation } from './invitations.js'
 
 const pages = new Set(['/', '/index.html', '/admin', '/admin/', '/admin/index.html'])
 const dataPath = '/data/invitation.json'
@@ -18,7 +19,6 @@ function record(content) {
   const hash = createHash('sha256').update(JSON.stringify(data)).digest('hex')
   return { data, etag: `"${hash}"` }
 }
-const initial = record(seed)
 
 function sendContent({ data, etag }) {
   // Compression at the edge can turn an ETag into a weak tag that fails If-Match.
@@ -52,11 +52,12 @@ export class Invitation extends DurableObject {
     this.sql = ctx.storage.sql
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS attempts (ip TEXT PRIMARY KEY, count INTEGER, expires INTEGER NOT NULL)')
+    initializeInvitations(ctx.storage, seed)
   }
 
   current() {
-    // Until the first online save, the repository JSON is the source of truth.
-    return this.ctx.storage.kv.get('invitation') ?? initial
+    // Recompute the ETag on every read so direct SQL edits invalidate older drafts.
+    return record(readInvitation(this.sql))
   }
 
   sessionId(token) {
@@ -120,7 +121,7 @@ export class Invitation extends DurableObject {
         return error(412, 'Thiệp đã được sửa ở nơi khác. Hãy tải bản nháp JSON trước khi tải lại trang.')
       }
       const saved = record(body)
-      if (saved.etag !== current.etag) this.ctx.storage.kv.put('invitation', saved)
+      if (saved.etag !== current.etag) updateInvitation(this.sql, saved.data)
       return sendContent(saved)
     }
     return error(405, 'Phương thức không được hỗ trợ.')
@@ -131,7 +132,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const { pathname } = url
-    const invitation = env.INVITATION.getByName('wedding')
+    const invitation = env.INVITATION.getByName(invitationId)
     if (pathname.startsWith('/api/')) return invitation.fetch(request)
     if (pathname !== dataPath && !pages.has(pathname)) return env.ASSETS.fetch(request)
     if (!['GET', 'HEAD'].includes(request.method)) return error(405, 'Phương thức không được hỗ trợ.')
