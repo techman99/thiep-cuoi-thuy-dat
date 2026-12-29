@@ -55,6 +55,19 @@ test('Guest names on the envelope and a ceremony title outside the announcement 
   assert.equal(render('studio', 'ceremony-title', data).match(/field-highlight/g).length, 1)
 })
 
+test('The ceremony title prints in bold on the circle and at each {le} in the announcement', () => {
+  const data = structuredClone(draft)
+  data.ceremony.title = 'Lễ Thành Hôn'
+  data.ceremony.announcement = 'Báo tin {le} của chúng tôi'
+  const html = render('studio', null, printDetails(data))
+  assert.match(html, /BÁO TIN <tspan font-weight="700">LỄ THÀNH HÔN<\/tspan> CỦA CHÚNG TÔI/)
+  assert.match(html, /<text [^>]*font-weight="700"[^>]*><textPath [^>]*>Lễ Thành Hôn<\/textPath>/)
+  data.ceremony.announcement = '{le} và {le}'
+  assert.equal(render('vuquy', null, printDetails(data)).match(/<tspan font-weight="700">/g).length, 2)
+  data.ceremony.announcement = 'Thông báo'
+  assert.doesNotMatch(render('vuquy', null, printDetails(data)), /<tspan|LỄ THÀNH HÔN/)
+})
+
 test('Both crane hinges move with the cover and mirror one another throughout the replay', () => {
   let previous = 181
   for (const angle of [0, 10, 30, 45, 60, 80, 90]) {
@@ -83,9 +96,17 @@ test('The guest starts on the folded 3D card and uses the envelope date for the 
   }
 })
 
+test('Only the admin preview offers the back of the envelope', () => {
+  const views = viewLabels('Hôn lễ')
+  assert.deepEqual(Object.keys(views), ['studio', 'vuquy', 'bottom', 'front', 'back', 'envelope'])
+  assert.deepEqual(viewLabels('Hôn lễ', true), { ...views, envBack: 'Lưng bao' })
+  const guest = renderToStaticMarkup(createElement(Guest, { data: draft }))
+  assert.doesNotMatch(guest, /data-view="envBack"/)
+  assert.match(render('envBack'), /data-panel="envBack"/)
+})
+
 test('The only 3D view shows the complete set and increases cutout resolution on zoom', () => {
   const views = viewLabels('Hôn lễ')
-  assert.equal(Object.keys(views).length, 7)
   assert.equal(views.studio, 'Thiệp 3D')
   assert.ok(!Object.hasOwn(views, 'popup'))
   const scales = [1, 1.6, 2.85].map(zoom => {

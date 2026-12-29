@@ -200,7 +200,7 @@ function PreviewBar({ viewer, title }) {
       </button>}
       <div className="preview-scroll" onScroll={updateEdges}>
         <div className="preview-views view-tabs" ref={strip} role="group" aria-label="Mặt thiệp xem trước">
-          <ViewButtons viewer={viewer} title={title} />
+          <ViewButtons viewer={viewer} title={title} preview />
         </div>
       </div>
       {overflow && <button className="scroll-right" disabled={atEnd} aria-label="Cuộn sang phải" onClick={() => scroll(1)}>
@@ -223,7 +223,7 @@ function downloadJson(data) {
 function Editor({ initial, onExpire, onLeave }) {
   const [saved, setSaved] = useState(initial)
   const [draft, setDraft] = useState(initial.data)
-  const [section, setSection] = useState('couple')
+  const [expanded, setExpanded] = useState({ couple: true })
   const [selection, setSelection] = useState(null)
   const isMobile = useSyncExternalStore(watchMobile, () => mobile.matches)
   const [showPreview, setShowPreview] = useState(false)
@@ -262,10 +262,10 @@ function Editor({ initial, onExpire, onLeave }) {
     setDownloaded(false)
   }
 
-  function openSection(id) {
+  function setSectionOpen(id, open) {
     setSelection(null)
-    setSection(id)
-    if (!id) return
+    setExpanded(current => ({ ...current, [id]: open }))
+    if (!open) return
     viewer.select(sections.find(item => item.id === id).view)
     requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ block: 'start' }))
   }
@@ -301,7 +301,7 @@ function Editor({ initial, onExpire, onLeave }) {
     setStatus('')
     if (error) {
       setShowPreview(false)
-      openSection(sectionFor(error))
+      setSectionOpen(sectionFor(error), true)
       requestAnimationFrame(() => document.getElementById(`${error.section}-${error.key}`)?.focus())
       return
     }
@@ -372,11 +372,11 @@ function Editor({ initial, onExpire, onLeave }) {
             <fieldset className="sections" disabled={saving}>
               {sections.map(({ id, icon, label }) => (
                 <div key={id} className="section" id={`section-${id}`}>
-                  <button className="section-heading" aria-expanded={section === id}
-                    onClick={() => openSection(section === id ? '' : id)}>
+                  <button className="section-heading" aria-expanded={Boolean(expanded[id])}
+                    onClick={() => setSectionOpen(id, !expanded[id])}>
                     <Icon name={icon} />{label}<Icon name="chevron" />
                   </button>
-                  {section === id && <div className="section-body">
+                  {expanded[id] && <div className="section-body">
                     <SectionFields section={id} details={data} draft={draft} change={change} focus={focus} problem={problem} />
                   </div>}
                 </div>

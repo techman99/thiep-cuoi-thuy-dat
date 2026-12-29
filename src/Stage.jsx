@@ -2,14 +2,15 @@ import { useLayoutEffect, useRef } from 'react'
 import { Panel, sizes } from './Panel.jsx'
 import Icon from './Icon.jsx'
 
-export function viewLabels(title) {
+export function viewLabels(title, preview = false) {
   return {
     studio: 'Thiệp 3D', vuquy: title || 'Hôn lễ', bottom: 'Mời tiệc',
-    front: 'Bìa trước', back: 'Cảm ơn', envelope: 'Bao ngoài', envBack: 'Lưng bao',
+    front: 'Bìa trước', back: 'Cảm ơn', envelope: 'Bao ngoài',
+    ...(preview ? { envBack: 'Lưng bao' } : {}),
   }
 }
 
-export function ViewButtons({ viewer, title }) {
+export function ViewButtons({ viewer, title, preview = false }) {
   const active = useRef(null)
   useLayoutEffect(() => {
     const button = active.current
@@ -26,9 +27,9 @@ export function ViewButtons({ viewer, title }) {
     observer.observe(row)
     observer.observe(button)
     return () => observer.disconnect()
-  }, [viewer.view, title])
+  }, [viewer.view, title, preview])
 
-  return Object.entries(viewLabels(title)).map(([id, label]) => (
+  return Object.entries(viewLabels(title, preview)).map(([id, label]) => (
     <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
       ref={viewer.view === id ? active : null} onClick={() => viewer.select(id)}>{label}</button>
   ))

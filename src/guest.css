@@ -57,6 +57,12 @@ h1 span {
 
 h1 b { display: inline-block; font-weight: inherit; max-width: 100% }
 
+/* Keep the connected strokes within each word intact. */
+.title h1,
+text[font-family="Great Vibes"] {
+    word-spacing: .15em
+}
+
 .title p {
     font: normal .94rem/1.15 Tinos, serif;
     letter-spacing: .18em;
@@ -285,20 +291,17 @@ nav button { white-space: normal; overflow-wrap: anywhere }
 @media(max-width:960px) {
     nav {
         display: grid;
-        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 2px;
         max-width: 530px;
         margin: auto
     }
 
     nav button {
-        grid-column: span 2;
         min-width: 0;
         padding: 6px 0;
         font-size: .875rem
     }
-
-    nav button:nth-child(5) { grid-column: 2 / span 2 }
 
     #share {
         height: 40px;
@@ -335,7 +338,7 @@ nav button { white-space: normal; overflow-wrap: anywhere }
 }
 
 @media(max-width:600px) {
-    .title.long h1 { font-size: clamp(1.5rem, 6.2vw, 2rem) }
+    .title.long h1 { font-size: clamp(1.35rem, 6.6vw, 2rem) }
 }
 
 @media(max-height:580px) and (orientation:landscape) {

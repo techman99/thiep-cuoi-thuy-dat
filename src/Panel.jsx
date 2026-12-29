@@ -193,11 +193,13 @@ function Ceremony({ data: { bride, groom, ceremony, date, announcement } }) {
     schedule: 6.5,
     lunar: count('ceremony-lunar', ceremony.lunar) * 6.3,
   })
-  const title = upper(ceremony.title)
-  const index = notice.indexOf(title)
-  const noticeFields = ceremony.announcement.includes('{le}') ? {
+  const title = upper(ceremony.title.trim())
+  const parts = ceremony.announcement.trim().split(/(\{le\})/).map((part, i) =>
+    part === '{le}' ? <tspan key={i} fontWeight={700}>{title}</tspan> : upper(part))
+  const start = parts[0].length
+  const noticeFields = parts.length > 1 ? {
     'ceremony-announcement': null,
-    'ceremony-title': index === notice.lastIndexOf(title) ? [index, index + title.length] : null,
+    'ceremony-title': parts.length === 3 ? [start, start + title.length] : null,
   } : 'ceremony-announcement'
   const scheduleFields = { 'ceremony-time': [0, time.length], 'ceremony-date': [when.length - date.long.length, when.length] }
   return <>
@@ -205,7 +207,7 @@ function Ceremony({ data: { bride, groom, ceremony, date, announcement } }) {
     <Picture file="lotus.webp" x="-7.509" y="122.826" width="139.705" height="57.916" opacity=".35" />
     <Family {...brideFamily} x={groomFamily.height ? 32.8 : 63} y={rows.family} />
     <Family {...groomFamily} x={brideFamily.height ? 93.2 : 63} y={rows.family} />
-    <Line field={noticeFields} x={63} y={rows.notice + 4.2} size={3.59} spacing={0.13}>{notice}</Line>
+    <Line field={noticeFields} x={63} y={rows.notice + 4.2} size={3.59} spacing={0.13}>{notice && parts}</Line>
     <Line field={nameFields('bride', bride)} x={63} y={rows.bride + 14.2} size={13.7} font={script} color={wine} stroke={0.105}>{bride.full}</Line>
     <Line field="bride-role" x={44} y={rows.roles + 5.8} size={4.1} spacing={0.1} width={27}>{bride.role}</Line>
     <Line x={63} y={rows.roles + 7.1} size={9} font={script} color={wine}>&amp;</Line>
@@ -308,7 +310,7 @@ function Moon({ data: { ceremony, envelopeDate: date } }) {
   return <>
     <defs><path id={id} d="M42.6 40a22.4 22.4 0 0 1 44.8 0" /></defs>
     <FieldArea field="ceremony-title" y={18} size={7} width={55} extra={4.5}>
-      <text fontFamily="Chakra Petch" fontWeight="500" fontSize="6.8"
+      <text fontFamily="Chakra Petch" fontWeight="700" fontSize="6.8"
         data-width="50" lengthAdjust="spacingAndGlyphs" fill={red} stroke={red} strokeWidth=".12">
         <textPath href={`#${id}`} startOffset="50%">{ceremony.title}</textPath>
       </text>
