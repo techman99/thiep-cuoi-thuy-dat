@@ -111,7 +111,7 @@ export function useViewer(start = 'studio') {
       const maxY = size.h * old.zoom * 0.46
       moveTo({ ...old, x: clamp(old.x + dx, -maxX, maxX), y: clamp(old.y + dy, -maxY, maxY) })
     } else {
-      moveTo({ ...old, yaw: old.yaw + dx * 0.45, tilt: clamp(old.tilt - dy * 0.36, 6, 84) })
+      moveTo({ ...old, yaw: old.yaw - dx * 0.45, tilt: clamp(old.tilt - dy * 0.36, 6, 84) })
     }
   }
 
