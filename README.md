@@ -10,7 +10,9 @@ Cloudflare dùng JSON trong Git cho đến khi quản trị viên lưu thay đ�
 
 ### Triển khai lại
 
-Dùng Node.js 24 và chạy các lệnh sau tại thư mục gốc của dự án. Nếu đã đăng nhập Wrangler trên máy thì có thể bỏ qua bước đăng nhập.
+Mỗi lần đẩy mã lên `main` của [techman99/thiep-cuoi-thuy-dat](https://github.com/techman99/thiep-cuoi-thuy-dat), Cloudflare Workers Builds chạy `npm run build` rồi `npx wrangler deploy` từ thư mục gốc. Có thể xem tiến trình trong **Workers & Pages → thiep-cuoi-thuy-dat → Deployments**. GitHub Pages vẫn triển khai độc lập qua GitHub Actions. Khi chỉ sửa nội dung trong trang quản trị Cloudflare, bạn chỉ cần bấm **Lưu thay đổi**.
+
+Để triển khai thủ công từ máy, dùng Node.js 24 và chạy các lệnh sau tại thư mục gốc của dự án. Nếu đã đăng nhập Wrangler trên máy thì có thể bỏ qua bước đăng nhập.
 
 ```sh
 npm ci
