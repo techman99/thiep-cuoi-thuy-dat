@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f2e9">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Quỳnh Như &amp; Duy Hiếu · Lễ Vu Quy</title>
+  <meta name="description" content="Trân trọng kính mời bạn xem thiệp cưới 3D của Quỳnh Như và Duy Hiếu.">
+  <meta property="og:title" content="Quỳnh Như &amp; Duy Hiếu · Lễ Vu Quy">
+  <meta property="og:description" content="Thiệp cưới hoa sen · 05.06.2025">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:url" content="https://techman99.github.io/thiep-cuoi-thuy-dat/">
+  <meta property="og:image" content="https://techman99.github.io/thiep-cuoi-thuy-dat/art/thiep.jpg">
+  <meta property="og:image:alt" content="Thiệp cưới hoa sen của Quỳnh Như và Duy Hiếu">
+  <link rel="canonical" href="https://techman99.github.io/thiep-cuoi-thuy-dat/">
+  <link rel="icon" href="art/medallion.webp">
+  <meta name="color-scheme" content="light">
+  <link rel="stylesheet" href="paper.css">
+  <link rel="stylesheet" href="guest.css">
+  <script defer src="panels.js"></script>
+  <script defer src="guest.js"></script>
+</head>
+<body>
+  <header>
+    <div class="title"><h1>Quỳnh Như <span>&amp;</span> Duy Hiếu</h1>
+    <p>Lễ Vu Quy <i></i> 05.06.2025</p></div>
+    <button type="button" id="share" aria-label="Chia sẻ liên kết thiệp" title="Chia sẻ liên kết thiệp">
+      <svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg>
+      <span>Chia sẻ</span>
+    </button>
+  </header>
+  <main class="stage-3d-wrap" id="stage-3d-wrap" tabindex="0" aria-label="Thiệp cưới 3D. Kéo để xoay, dùng hai ngón tay để phóng to. Có thể dùng các phím mũi tên để xoay.">
+    <div class="viewport-3d">
+            <div class="turntable-3d" id="turntable-3d">
+              <div class="studio-mat"></div>
+              <div class="env-3d" id="env-3d">
+                <div class="card-svg-host" id="3d-env-host"></div>
+              </div>
+              <div class="popup-card-3d" id="popup-card-3d">
+                <div class="lower-flap-3d">
+                  <div class="flap-face lower-inside-face" id="3d-inside-bottom"></div>
+                  <div class="flap-face lower-back-face" id="3d-back-cover"></div>
+                  <div class="popup-tier-couple" id="popup-tier-couple">
+                    <div class="paper-strut paper-strut-couple" id="paper-strut-couple"></div>
+                    <div class="paper-strut paper-strut-couple second"></div>
+                    <div class="cut-paper" id="couple-print"></div>
+                    <div class="wing" id="fold-left">
+                      <div id="wing-left"></div><div class="reverse" id="reverse-left"></div>
+                    </div>
+                    <div class="wing" id="fold-right">
+                      <div id="wing-right"></div><div class="reverse" id="reverse-right"></div>
+                    </div>
+                  </div>
+                  <div class="popup-tier-lotus" id="popup-tier-lotus">
+                    <div class="paper-strut paper-strut-lotus" id="paper-strut-lotus"></div>
+                    <div class="paper-strut paper-strut-lotus second"></div>
+                    <div class="cut-paper" id="lotus-print"></div>
+                  </div>
+                </div>
+                <div class="upper-flap-3d" id="upper-flap-3d">
+                  <div class="flap-face upper-front-cover" id="3d-front-cover"></div>
+                  <div class="flap-face upper-inside-backdrop">
+                    <div class="backdrop-svg-clip" id="3d-inside-top"></div>
+                    <div class="moon-3d-layer" id="3d-moon-layer"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="vuquy-3d" id="vuquy-3d">
+                <div class="card-svg-host" id="3d-vuquy-host"></div>
+              </div>
+            </div>
+          </div>
+          
+    <div id="reader" hidden></div>
+    <noscript><img src="art/thiep.jpg" alt="Thiệp cưới Quỳnh Như và Duy Hiếu"></noscript>
+  </main>
+  <footer>
+    <div class="tools">
+      <button type="button" id="replay"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Mở lại thiệp</button>
+      <div class="zoom">
+        <button type="button" id="minus" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="reset" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+        <button type="button" id="plus" aria-label="Phóng to"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+    </div>
+    <nav aria-label="Các mặt thiệp">
+      <button data-view="studio">Cả bộ</button>
+      <button data-view="popup">Thiệp 3D</button>
+      <button data-view="vuquy">Lễ Vu Quy</button>
+      <button data-view="bottom">Mời tiệc</button>
+      <button data-view="front">Bìa trước</button>
+      <button data-view="back">Cảm ơn</button>
+      <button data-view="envelope">Bao ngoài</button>
+      <button data-view="envBack">Lưng bao</button>
+    </nav>
+    <p id="hint" aria-live="polite">Kéo để xoay thiệp</p>
+  </footer>
+  <div id="toast" role="status"></div>
+</body>
+</html>
