@@ -24,15 +24,6 @@
 
 .key-dialog::backdrop { background: #2a17155e; backdrop-filter: blur(7px) }
 .key-dialog .close { position: absolute; top: 11px; right: 11px; width: 36px; min-height: 36px; color: var(--muted) }
-.lotus-mark { width: 44px; color: #ae803f; flex: none }
-.flourish { display: flex; gap: 13px; align-items: center; justify-content: center }
-.flourish::before, .flourish::after {
-  content: "";
-  width: 56px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #c1965c);
-}
-.flourish::after { transform: rotate(180deg) }
 .key-dialog h2 { margin: 14px 0 7px; color: var(--wine); font: 400 32px/1.15 Tinos, serif }
 .key-dialog p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 23px }
 .key-dialog input {

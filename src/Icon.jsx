@@ -22,6 +22,17 @@ const icons = {
   envelope: 'M3 5h18v14H3zM3 6l9 7 9-7',
 }
 
+export function Lotus() {
+  return (
+    <svg className="lotus-mark" viewBox="0 0 56 46" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M28 38C16 27 16 16 28 4c12 12 12 23 0 34Z" />
+      <path d="M28 38C16 35 9 26 9 12c5 1 8 3 11 6M28 38c12-3 19-12 19-26-5 1-8 3-11 6" />
+      <path d="M28 38Q9 39 2 23q5 0 11 3m15 12q19 1 26-15-5 0-11 3M16 42q12-4 24 0" />
+    </svg>
+  )
+}
+
 export default function Icon({ name }) {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[name]} /></svg>
 }

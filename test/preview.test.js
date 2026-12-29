@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 import { readContent } from '../server/api.js'
 import { withMetadata } from '../server/metadata.js'
 import { fields, printDetails } from '../shared/content.js'
+import { preparePrint } from '../src/printAssets.js'
 
 // Load the JSX without starting a listener or mounting the admin API.
 const vite = await createServer({
@@ -80,6 +81,43 @@ test('Both crane hinges move with the cover and mirror one another throughout th
     if (angle === 90) assert.equal(left, 0)
     previous = left
   }
+})
+
+test('The initial card stays hidden until every image is decoded and fonts have settled', async () => {
+  const html = renderToStaticMarkup(createElement(Guest, { data: draft }))
+  assert.match(html, /class="guest" inert=/)
+  assert.match(html, /class="loading" role="status"/)
+
+  for (const last of ['picture', 'font', 'layout']) {
+    const delayed = Promise.withResolvers()
+    const wait = name => name === last ? delayed.promise : Promise.resolve()
+    const stage = {
+      querySelectorAll(selector) {
+        assert.equal(selector, 'svg image')
+        return [{ decode: () => wait('background') }, { decode: () => wait('picture') }]
+      },
+    }
+    const fonts = [{ load: () => wait('font') }]
+    fonts.ready = wait('layout')
+    let shown = false
+    const ready = preparePrint(stage, fonts).then(() => { shown = true })
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(shown, false, last)
+    delayed.resolve()
+    await ready
+    assert.equal(shown, true)
+  }
+})
+
+test('Browsers without SVG decode wait for load and surface broken artwork', async () => {
+  const image = new EventTarget()
+  const stage = { querySelectorAll: () => [image] }
+  const loaded = preparePrint(stage, [])
+  image.dispatchEvent(new Event('load'))
+  await loaded
+  const broken = preparePrint(stage, [])
+  image.dispatchEvent(new Event('error'))
+  await assert.rejects(broken, error => error.type === 'error')
 })
 
 test('The guest starts on the folded 3D card and uses the envelope date for the header and link', () => {

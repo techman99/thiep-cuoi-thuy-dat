@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { printDetails } from '../shared/content.js'
 import { base } from './api.js'
+import { ViewerPage } from './Loading.jsx'
 import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { useViewer } from './useViewer.js'
 import Icon from './Icon.jsx'
@@ -44,7 +45,7 @@ export function Guest({ data }) {
   const replayLabel = viewer.model ? 'Mở lại thiệp' : 'Mở thiệp 3D'
   const { bride, groom, ceremony, envelopeDate } = details
   return (
-    <div className="guest">
+    <ViewerPage className="guest" viewer={viewer}>
       <header>
         <div className={details.couple.length > 22 ? 'title long' : 'title'}>
           <h1><b>{bride.displayName} <span>&amp;</span></b> <b>{groom.displayName}</b></h1>
@@ -68,6 +69,6 @@ export function Guest({ data }) {
           {viewer.model ? 'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng' : 'Phóng to và kéo để đọc từng chi tiết'}
         </p>
       </footer>
-    </div>
+    </ViewerPage>
   )
 }

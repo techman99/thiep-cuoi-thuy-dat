@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { printDetails } from '../shared/content.js'
 import { loadInvitation } from './api.js'
 import { Guest } from './Guest.jsx'
+import { Loading } from './Loading.jsx'
 import './paper.css'
 import './guest.css'
 
@@ -39,18 +40,9 @@ function App() {
     document.title = isAdmin ? 'Quản lý thiệp cưới' : `${couple} · ${ceremony.title}`
   }, [invitation])
 
-  if (!invitation && error) {
-    return (
-      <div className="loading" role="alert">
-        <p>{error}</p>
-        <button onClick={() => location.reload()}>Thử lại</button>
-      </div>
-    )
-  }
-  const loading = <div className="loading" role="status">Đang mở thiệp…</div>
-  if (!invitation) return loading
+  if (!invitation) return <Loading error={error} />
   return isAdmin
-    ? <Suspense fallback={loading}><Admin initial={invitation} /></Suspense>
+    ? <Suspense fallback={<Loading />}><Admin initial={invitation} /></Suspense>
     : <Guest data={invitation.data} />
 }
 

@@ -2,24 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { cleanContent, fields, formatDate, nameStyles, printDetails, validate } from '../shared/content.js'
 import { base, login, logout, restoreSession, saveInvitation, staticMode } from './api.js'
 import { Guest } from './Guest.jsx'
-import Icon from './Icon.jsx'
+import { Loading, ViewerPage } from './Loading.jsx'
+import Icon, { Lotus } from './Icon.jsx'
 import { Panel } from './Panel.jsx'
 import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { EditingField, fieldView } from './fieldPreview.js'
 import { editInvitation } from './editInvitation.js'
 import { useViewer } from './useViewer.js'
 import './admin.css'
-
-function Lotus() {
-  return (
-    <svg className="lotus-mark" viewBox="0 0 56 46" fill="none" stroke="currentColor"
-      strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-      <path d="M28 38C16 27 16 16 28 4c12 12 12 23 0 34Z" />
-      <path d="M28 38C16 35 9 26 9 12c5 1 8 3 11 6M28 38c12-3 19-12 19-26-5 1-8 3-11 6" />
-      <path d="M28 38Q9 39 2 23q5 0 11 3m15 12q19 1 26-15-5 0-11 3M16 42q12-4 24 0" />
-    </svg>
-  )
-}
 
 function KeyDialog({ onLogin, onClose, expired }) {
   const dialog = useRef(null)
@@ -326,7 +316,7 @@ function Editor({ initial, onExpire, onLeave }) {
   }
 
   return (
-    <div className="editor">
+    <ViewerPage className="editor" viewer={viewer}>
       <div className="admin-bar">
         <div className="brand"><Lotus />Quản lý thiệp</div>
         <button className="toggle-editor" aria-controls="editor-sidebar" aria-expanded={!showPreview}
@@ -396,7 +386,7 @@ function Editor({ initial, onExpire, onLeave }) {
           </button>
         </div>
       </div>
-    </div>
+    </ViewerPage>
   )
 }
 
@@ -447,7 +437,7 @@ export default function Admin({ initial }) {
     }
   }
 
-  if (session === undefined || leaving) return <div className="loading" role="status">Đang kiểm tra phiên…</div>
+  if (session === undefined || leaving) return <Loading label="Đang kiểm tra phiên…" />
   return <>
     {session === null
       ? <Guest data={initial.data} />

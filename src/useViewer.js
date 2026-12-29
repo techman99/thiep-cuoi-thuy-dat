@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { preparePrint } from './printAssets.js'
 
 const initial = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
@@ -31,6 +32,7 @@ export function useViewer(start = 'studio') {
   const [angle, setAngle] = useState(() => reducedMotion() ? 90 : 0)
   const [camera, setCamera] = useState(initial)
   const [size, setSize] = useState({ w: 0, h: 0 })
+  const [printStatus, setPrintStatus] = useState('loading')
   const stage = useRef(null)
   const position = useRef(initial)
   const motion = useRef(null)
@@ -39,14 +41,24 @@ export function useViewer(start = 'studio') {
   const visible = size.w > 0 && size.h > 0
 
   useLayoutEffect(() => {
-    if (!model || !visible) return
+    // Attach the load listeners before the browser can paint even a cached SVG.
+    let active = true
+    preparePrint(stage.current, document.fonts).then(
+      () => { if (active) setPrintStatus('ready') },
+      () => { if (active) setPrintStatus('error') },
+    )
+    return () => { active = false }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (printStatus !== 'ready' || !model || !visible) return
     if (reducedMotion()) {
       setAngle(90)
       return
     }
     setAngle(0)
     return animate(2300, t => setAngle(45 * (1 - Math.cos(Math.PI * t))))
-  }, [model, visible, replay])
+  }, [printStatus, model, visible, replay])
 
   function place(next, renderZoom) {
     position.current = next
@@ -168,5 +180,5 @@ export function useViewer(start = 'studio') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, camera: { ...camera, angle }, size, model, handlers, select, reset, magnify }
+  return { view, camera: { ...camera, angle }, size, model, printStatus, handlers, select, reset, magnify }
 }
