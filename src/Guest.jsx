@@ -6,6 +6,36 @@ import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { useViewer } from './useViewer.js'
 import Icon from './Icon.jsx'
 
+const actions = {
+  closed: ['Mở thiệp', 'envelope'],
+  opening: ['Mở ngay', 'skip'],
+  paused: ['Tiếp tục', 'play'],
+  open: ['Mở lại thiệp', 'replay'],
+  return: ['Xem thiệp 3D', 'eye'],
+}
+
+function OpenGuide() {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 3000)
+    return () => clearTimeout(timer)
+  }, [])
+  return visible && <span className="open-guide" role="status">Nhấn để mở thiệp</span>
+}
+
+export function OpenButton({ viewer }) {
+  const { phase, model, printStatus } = viewer
+  const action = !model && phase !== 'closed' ? 'return' : phase
+  const [label, icon] = actions[action]
+  const waiting = model && phase === 'closed' && printStatus === 'ready'
+  return (
+    <button id="replay" aria-label={label} onClick={viewer.openInvitation}>
+      <Icon name={icon} /><span className="action-label">{label}</span>
+      {waiting && <OpenGuide />}
+    </button>
+  )
+}
+
 function Share() {
   const [notice, setNotice] = useState('')
   const timer = useRef(null)
@@ -42,7 +72,6 @@ export function Guest({ data }) {
   const details = useMemo(() => printDetails(data), [data])
   const viewer = useViewer()
   const mobile = viewer.size.w > 0 && viewer.size.w <= 960
-  const replayLabel = viewer.model ? 'Mở lại thiệp' : 'Mở thiệp 3D'
   const { bride, groom, ceremony, envelopeDate } = details
   return (
     <ViewerPage className="guest" viewer={viewer}>
@@ -56,9 +85,7 @@ export function Guest({ data }) {
       <Stage data={details} viewer={viewer} mobile={mobile} />
       <footer>
         <div className="tools">
-          <button id="replay" aria-label={replayLabel} onClick={() => viewer.select('studio')}>
-            <Icon name="replay" /><span>{replayLabel}</span>
-          </button>
+          <OpenButton viewer={viewer} />
           <Zoom viewer={viewer} />
           {mobile && <Share />}
         </div>
@@ -67,9 +94,9 @@ export function Guest({ data }) {
         </nav>
         <p id="hint" aria-live="polite">
           {viewer.model && viewer.camera.zoom <= 1.25
-            ? <>
-              <span className="opening-hint">Kéo sang phải để rút thiệp · Giữ để dừng · Kéo dọc để mở hoặc khép · Nhấn End để mở ngay</span>
-              <span className="orbit-hint">Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng</span>
+            ? <>Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng
+              {viewer.phase === 'opening' && ' · Phím cách để tạm dừng'}
+              {viewer.phase === 'paused' && ' · Phím cách để tiếp tục'}
             </>
             : 'Phóng to và kéo để đọc từng chi tiết'}
         </p>

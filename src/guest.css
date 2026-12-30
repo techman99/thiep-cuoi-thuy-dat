@@ -274,6 +274,8 @@ nav {
 }
 
 #replay {
+    position: relative;
+    width: 164px;
     color: white;
     background: var(--wine);
     padding-inline: 20px;
@@ -282,6 +284,49 @@ nav {
 
 #replay:hover {
     background: #8a2937
+}
+
+.open-guide {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    border: 1px solid #c59c60;
+    border-radius: 12px;
+    padding: 8px 13px;
+    background: #fffaf0;
+    box-shadow: 0 4px 14px #57301b20;
+    color: var(--wine);
+    font: 1rem/1.2 Tinos, serif
+}
+
+.open-guide::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 10px;
+    height: 10px;
+    translate: -50% -50%;
+    rotate: 45deg;
+    border: inherit;
+    border-style: none solid solid none;
+    background: inherit
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .open-guide { animation: show-guide .36s ease-out }
+    #replay:has(.open-guide) { animation: invite 1.8s ease-out 3 }
+}
+
+@keyframes show-guide {
+    from { opacity: 0; transform: translateY(5px) }
+}
+
+@keyframes invite {
+    from { box-shadow: 0 3px 10px #47151c22, 0 0 0 0 #8a293766 }
+    to { box-shadow: 0 3px 10px #47151c22, 0 0 0 10px #8a293700 }
 }
 
 .zoom {
@@ -302,9 +347,6 @@ nav {
     color: #786450;
     font-size: .84rem
 }
-
-.opening-hint, .guest:has([data-opening]) .orbit-hint { display: none }
-.guest:has([data-opening]) .opening-hint { display: inline }
 
 #toast {
     position: fixed;
@@ -356,8 +398,9 @@ nav button { white-space: normal; overflow-wrap: anywhere }
     }
 
     #replay {
+        width: 144px;
         min-height: 42px;
-        padding-inline: clamp(10px, 4vw, 20px);
+        padding-inline: 10px;
         font-size: .875rem
     }
 
@@ -391,14 +434,17 @@ nav button { white-space: normal; overflow-wrap: anywhere }
 }
 
 @media(max-width:359px) {
-    #replay { padding-inline: 10px; gap: 5px }
+    #replay { width: 128px; gap: 5px }
+    .open-guide { font-size: .925rem }
     .tools .zoom button { width: 36px }
     nav button { font-size: .875rem }
 }
 
 @media(max-width:309px) {
     #replay { width: 42px; padding: 0 }
-    #replay span { display: none }
+    #replay .action-label { display: none }
+    .open-guide { left: 0; translate: 0 }
+    .open-guide::after { left: 21px }
 }
 
 @media(max-width:600px) {
@@ -448,6 +494,16 @@ nav button { white-space: normal; overflow-wrap: anywhere }
         flex-direction: column;
         gap: 6px
     }
+
+    .open-guide {
+        inset: 50% calc(100% + 12px) auto auto;
+        translate: 0 -50%
+    }
+    .open-guide::after {
+        top: 50%;
+        left: 100%;
+        rotate: -45deg
+    }
 }
 
 @media(max-width:960px) and (max-height:580px) and (orientation:landscape) {
@@ -459,7 +515,7 @@ nav button { white-space: normal; overflow-wrap: anywhere }
         margin-block: auto
     }
 
-    #replay span { display: none }
+    #replay .action-label { display: none }
     .tools .zoom { flex-direction: column }
 
     #replay, .tools #share, .tools .zoom button {

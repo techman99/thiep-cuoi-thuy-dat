@@ -57,8 +57,8 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chỉnh nội dung
 
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
-- Khi tải trang khách hoặc chọn **Thiệp 3D**, bao lật lại, nắp mở dọc cạnh dài bên phải và hai tờ thiệp trượt ngang ra. Bạn cũng có thể kéo sang phải để tự rút thiệp. Bìa thiệp nâng lên cùng cô dâu, chú rể, hoa sen và đôi hạc. Chọn **Mở lại thiệp** để xem lại. Nếu thiết bị bật chế độ giảm chuyển động, thiệp hiện ngay ở trạng thái mở.
-- Trong lúc mở, nhấn giữ để dừng, kéo lên để mở thêm hoặc kéo xuống để khép lại. Thả tay để tiếp tục. Sau khi chọn vùng xem thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, nhấn **End** để mở ngay. Nút **Đặt lại góc nhìn** và phím **Home** đưa thiệp về giữa mà không phát lại từ đầu.
+- Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại hoặc **Mở lại thiệp** để xem lại từ đầu. Nếu thiết bị bật chế độ giảm chuyển động, thiệp mở ngay khi khách nhấn nút.
+- Kéo để xoay ngay cả khi thiệp đang mở. Sau khi chọn vùng xem thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, nhấn **End** để mở ngay. Khi quay lại **Thiệp 3D** từ mặt thiệp khác, góc nhìn và tiến độ được giữ nguyên. Nút **Đặt lại góc nhìn** và phím **Home** đưa thiệp về giữa.
 - Khi chọn một ô nhập, bản xem trước tự mở mặt thiệp tương ứng và khoanh nhẹ phần đang sửa. Trên điện thoại, phần này hiện ngay phía trên biểu mẫu. Viền chỉ xuất hiện trong trang quản trị và đứng yên nếu thiết bị bật chế độ giảm chuyển động.
 - Nhập **Họ và tên đệm** cùng **Tên** để in họ tên đầy đủ trên tờ hôn lễ. Ví dụ, nhập `Nguyễn Thị` và `Thuỷ`. Với mỗi người, chọn **Tên đã nhập** (Thuỷ), **Đệm + tên** (Thị Thuỷ) hoặc **Họ + tên** (Nguyễn Thuỷ) để hiển thị trên tiêu đề, bao thiệp và thiệp 3D.
 - Lựa chọn được lưu trong `bride.nameStyle` và `groom.nameStyle` với các giá trị `name`, `middle` hoặc `family`. Tệp cũ mặc định dùng `name`. Tên ngắn trên bìa và chữ viết tắt vẫn lấy từ tiếng cuối của tên.
@@ -72,9 +72,10 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chạy bản có máy chủ
 
 ```sh
-npm run build
-npm start
+npm run build:start
 ```
+
+Lệnh này chạy `npm run build` rồi khởi động máy chủ nếu build thành công. Để chạy lại bản đã build, dùng `npm start`.
 
 Mặc định thiệp ở [trang chủ](http://127.0.0.1:3000/) và trang quản trị ở [/admin](http://127.0.0.1:3000/admin). Chạy một tiến trình Node.js với quyền đọc và ghi thư mục `data/`. Dùng ổ đĩa lưu trữ lâu dài để giữ các thay đổi khi triển khai lại.
 

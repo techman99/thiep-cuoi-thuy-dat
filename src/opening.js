@@ -1,7 +1,7 @@
 // Paper dimensions in the studio's coordinates: 2.5 px per mm.
 // All pieces share a centre while packed. The hinge of the card is 225 px above it.
 export const duration = 6800
-export const pullEnd = 3390
+const pullEnd = 3390
 const lerp = (a, b, p) => a + (b - a) * p
 const clamp = x => Math.max(0, Math.min(1, x))
 const smooth = x => x * x * (3 - 2 * x)
@@ -9,7 +9,7 @@ const arc = x => 4 * x * (1 - x)
 const sine = degrees => Math.sin(degrees * Math.PI / 180)
 
 export function craneAngle(angle) {
-  // Use the cover hinge as the only clock, including when scrubbing backwards.
+  // Use the cover hinge as the only clock for both wings.
   // The tips start moving with the cover and settle as it approaches upright.
   return 180 * (1 - smooth(clamp(angle / 90) ** 1.4))
 }
@@ -72,7 +72,7 @@ export function openingPose(time, portrait = false) {
     // The camera tracks the centre of the pull, then eases down to the
     // established view. User orbit/zoom are applied on top of this motion.
     camera: {
-      frame, extended, lift, opening,
+      frame, extended, lift, opening, closeup: 1 - track(0, 860),
       yaw: lerp(-5 + 6 * turn, portrait ? 0 : 9, frame) + 4 * lift + (portrait ? -1.5 : 6) * arc(opening),
       tilt: 15 + 6 * lift + 9 * frame + 29 * track(4640, 6670),
       x: -35 * (track(1510, 2130) - track(2150, 2860)),
@@ -83,13 +83,13 @@ export function openingPose(time, portrait = false) {
   }
 }
 
-export function framing({ frame, extended, lift = 0, opening = 1 }, width, height, portrait, mobile) {
+export function framing({ frame, extended, lift = 0, opening = 1, closeup = 0 }, width, height, portrait, mobile) {
   // Zoom out early enough to see the raised edge of the turning envelope,
   // then ease in as the card settles into the original three-piece layout.
   const settled = smooth(opening)
   const setWidth = portrait ? lerp(710, mobile ? 665 : 700, settled) : lerp(1380, 1280, settled)
   const setHeight = portrait ? lerp(1220, 1100, settled) : lerp(965, 835, settled)
-  const w = lerp(525 + 285 * extended, setWidth, frame)
+  const w = lerp(525 - 80 * closeup + 285 * extended, setWidth, frame)
   const h = lerp(656 + 135 * lift, setHeight, frame)
   return Math.max(.01, Math.min(width / w, height / h))
 }

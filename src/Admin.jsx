@@ -221,7 +221,7 @@ function Editor({ initial, onExpire, onLeave }) {
   const [problem, setProblem] = useState(null)
   const [saving, setSaving] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
-  const viewer = useViewer('vuquy')
+  const viewer = useViewer('vuquy', 'opening')
   const data = useMemo(() => printDetails(draft), [draft])
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved.data)
   const unsaved = dirty && !(staticMode && downloaded)

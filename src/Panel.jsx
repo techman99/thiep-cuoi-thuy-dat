@@ -1,4 +1,4 @@
-import { memo, useContext, useId, useLayoutEffect, useRef } from 'react'
+import { Fragment, memo, useContext, useId, useLayoutEffect, useRef } from 'react'
 import { printLines } from '../shared/content.js'
 import { base } from './api.js'
 import { EditingField } from './fieldPreview.js'
@@ -78,14 +78,25 @@ function Picture({ file, ...props }) {
   return <image href={art(file)} preserveAspectRatio="none" {...props} />
 }
 
-function DateRows({ x, y, parts, step, size, font, weight, scale, stroke }) {
+// Chakra Petch has proportional figures and a very narrow, footless 1.
+// Give it a base matching the other figures so even 11 fills both columns.
+const columnCenter = .325, digitWidth = .5, stem = .085
+
+function DateRows({ x, y, parts, step, size, font, weight, scale, stroke, columns }) {
   return (
     <g className="date-rows" transform={`translate(${x} ${y})`} fontFamily={font} fontWeight={weight}
+      data-columns={columns || undefined}
       fontSize={size} textRendering="geometricPrecision" fill={wine} stroke={stroke && wine} strokeWidth={stroke}>
-      {parts.map((part, i) => (
-        <text key={i} y={size * .34}
-          transform={`translate(0 ${(i - (parts.length - 1) / 2) * step}) scale(${scale} 1)`}>{part}</text>
-      ))}
+      {parts.map((part, i) => {
+        const transform = `translate(0 ${(i - (parts.length - 1) / 2) * step}) scale(${scale} 1)`
+        return <Fragment key={i}>
+          <text y={size * .34} transform={transform} textAnchor={columns ? 'start' : undefined}>{part}</text>
+          {columns && [...part].map((digit, j) => digit === '1' && (
+            <rect key={j} transform={transform} x={size * ((j ? columnCenter : -columnCenter) - digitWidth / 2)}
+              y={size * (.35 - stem)} width={size * digitWidth} height={size * stem} />
+          ))}
+        </Fragment>
+      })}
     </g>
   )
 }
@@ -93,8 +104,25 @@ function DateRows({ x, y, parts, step, size, font, weight, scale, stroke }) {
 // SVG text-anchor centres the advance width, including uneven margins around digits.
 // Measure the visible ink at a fixed resolution, independent of the 3D projection.
 function centerDigits(group, ctx) {
-  const unit = Number(group.getAttribute('font-size')) / 1000
-  ctx.font = `${group.getAttribute('font-weight')} 1000px "${group.getAttribute('font-family')}"`
+  const size = Number(group.getAttribute('font-size'))
+  // Very large canvas fonts can use coarse glyph bounds in Chromium.
+  const unit = size / 200
+  ctx.font = `${group.getAttribute('font-weight')} 200px "${group.getAttribute('font-family')}"`
+  if (group.hasAttribute('data-columns')) {
+    // Align the outer ink edges. Centre the stem of each 1 on its base.
+    ctx.textAlign = 'left'
+    const edge = (columnCenter + digitWidth / 2) * size
+    for (const line of group.querySelectorAll('text')) {
+      const offsets = [...line.textContent].map((digit, i) => {
+        const box = ctx.measureText(digit)
+        if (digit === '1') return ((i ? columnCenter : -columnCenter) + stem / 2) * size - box.actualBoundingBoxRight * unit
+        return i ? edge - box.actualBoundingBoxRight * unit : box.actualBoundingBoxLeft * unit - edge
+      })
+      line.setAttribute('x', offsets.join(' '))
+      line.setAttribute('y', .35 * size)
+    }
+    return
+  }
   ctx.textAlign = 'center'
   for (const line of group.children) {
     const box = ctx.measureText(line.textContent)
@@ -114,7 +142,7 @@ function Envelope({ data: { envelopeDate: date, couple, invitation } }) {
     <Picture file="medallion.webp" x="26.461" y="19.117" width="86.414" height="101.36" />
     <FieldArea field="invitation-envelopeDate" x={69} y={61} size={17.29} width={24} extra={27}>
       {/* The inside edges of the gold frame run from y=37.82 to y=99.79. */}
-      <DateRows x={69.03} y={68.81} parts={[date.day, date.month, date.year.slice(-2)]}
+      <DateRows columns x={69.03} y={68.81} parts={[date.day, date.month, date.year.slice(-2)]}
         step={15.652} size={17.29} font="Chakra Petch" weight={500} scale={.68} stroke={.18} />
     </FieldArea>
     <Line x={69} y={125.5} color={wine} bold scale={1.05} size={5.27} spacing={0.23}>{upper(couple)}</Line>

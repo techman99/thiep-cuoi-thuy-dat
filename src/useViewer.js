@@ -26,10 +26,12 @@ function gap(pointers) {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-export function useViewer(start = 'studio') {
+export function useViewer(start = 'studio', initialPhase = 'closed') {
   const [view, setView] = useState(start)
-  const [replay, setReplay] = useState(0)
-  const opening = useRef(null)
+  // Keep the paper's progress and the user's viewpoint across face changes.
+  const [phase, setPhase] = useState(initialPhase)
+  const elapsed = useRef(0)
+  const studioCamera = useRef(initial)
   const [camera, setCamera] = useState(initial)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [printStatus, setPrintStatus] = useState('loading')
@@ -87,16 +89,27 @@ export function useViewer(start = 'studio') {
 
   function reset() {
     fingers.current.clear()
-    opening.current?.release()
     moveTo(initial, 420)
   }
 
   function select(next) {
-    if (next === view && !model) return reset()
+    if (next === view) return reset()
+    if (model) studioCamera.current = position.current
     fingers.current.clear()
-    moveTo(initial)
-    if (next === 'studio' && model) setReplay(n => n + 1)
+    moveTo(next === 'studio' ? studioCamera.current : initial)
     setView(next)
+  }
+
+  function openInvitation() {
+    if (!model) {
+      select('studio')
+      if (phase !== 'closed') return
+    }
+    if (phase === 'opening') return setPhase('open')
+    if (phase === 'paused') return setPhase('opening')
+    if (phase === 'open') reset()
+    elapsed.current = 0
+    setPhase('opening')
   }
 
   function magnify(ratio, smooth = true) {
@@ -119,8 +132,6 @@ export function useViewer(start = 'studio') {
 
   function onPointerDown(e) {
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (fingers.current.size === 1 && !e.shiftKey && camera.zoom <= 1.25) opening.current?.hold()
-    else opening.current?.release()
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   function onPointerMove(e) {
@@ -132,22 +143,20 @@ export function useViewer(start = 'studio') {
     if (before) magnify(gap(pointers) / before, false)
     else if (pointers.size === 1) {
       const dx = e.clientX - old.x, dy = e.clientY - old.y
-      const pan = e.shiftKey || camera.zoom > 1.25
-      if (!pan && opening.current?.pull(dx, dy)) return
-      drag(dx, dy, pan)
+      drag(dx, dy, e.shiftKey || camera.zoom > 1.25)
     }
   }
   function release(e) {
     fingers.current.delete(e.pointerId)
-    if (!fingers.current.size) opening.current?.release()
   }
   function onKeyDown(e) {
+    const active = model && (phase === 'opening' || phase === 'paused')
     if (e.key === '+' || e.key === '=') magnify(1.2)
     else if (e.key === '-') magnify(1 / 1.2)
     else if (e.key === 'Home') reset()
-    else if (e.key === 'End' && model) opening.current?.finish()
-    else if (e.key === ' ' && model) {
-      if (!e.repeat) opening.current?.toggle()
+    else if (e.key === 'End' && active) setPhase('open')
+    else if (e.key === ' ' && active) {
+      if (!e.repeat) setPhase(phase === 'opening' ? 'paused' : 'opening')
     }
     else if (Object.hasOwn(arrows, e.key)) drag(...arrows[e.key], e.shiftKey)
     else return
@@ -182,5 +191,5 @@ export function useViewer(start = 'studio') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, camera, size, model, opening, replay, printStatus, handlers, select, reset, magnify }
+  return { view, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
 }

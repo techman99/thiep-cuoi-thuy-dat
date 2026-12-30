@@ -56,10 +56,12 @@
   inset: 0;
 }
 .envelope-front {
+  --detail-scale: var(--envelope-scale);
   transform: translateZ(-4px) rotateY(180deg);
   backface-visibility: hidden;
   background: #f7f3e9;
-  box-shadow: -8px 18px 34px #372d1e38, 0 1px 3px #69492630;
+  box-shadow: calc(-8px * var(--face-scale)) calc(18px * var(--face-scale)) calc(34px * var(--face-scale)) #372d1e38,
+              0 1px 3px #69492630;
 }
 .envelope-lining {
   transform: translateZ(-3.95px);
@@ -147,7 +149,7 @@
   overflow: hidden;
 }
 
-.flap-face svg {
+.envelope-front svg, .flap-face svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -276,6 +278,7 @@
    transform. Scaling just the inner SVG leaves a low-resolution layer. */
 .moon-3d-layer, .wing > div:not(.reverse) { --detail-scale: max(3, var(--print-scale)) }
 .cut-paper { --detail-scale: var(--art-scale) }
+.envelope-front,
 .lower-inside-face,
 .lower-back-face,
 .upper-front-cover,

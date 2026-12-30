@@ -4,7 +4,7 @@ import { prepareImages } from './printAssets.js'
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
-import { craneAngle, duration, framing, lotusAngle, openingPose } from './opening.js'
+import { craneAngle, framing, lotusAngle, openingPose } from './opening.js'
 import { useOpening } from './useOpening.js'
 
 export function viewLabels(title, preview = false) {
@@ -148,12 +148,17 @@ function Studio({ data, viewer, controls, mobile }) {
   const height = h - controls.bottom - 8
   const fit = framing(aim, width, height, portrait, mobile)
   const rest = framing({ frame: 1, extended: 0 }, width, height, portrait, mobile)
+  const sealed = framing({ frame: 0, extended: 0, closeup: 1 }, width, height, portrait, mobile)
   // The browser paints each 3D face before applying the camera transform.
   // Use discrete resolutions so small wheel/pinch movements can reuse the same layer.
   const maxScale = Math.max(2, Math.min(5, Math.floor(7 / (globalThis.devicePixelRatio || 1))))
   const projectedScale = fit * zoom
   const resolution = rest * renderZoom
   const printScale = resolution <= 1 ? 1 : Math.min(maxScale, Math.ceil(resolution * 1.6))
+  // The envelope fills the camera before the three pieces separate. Keep its
+  // layer sharp through the turn, without reallocating it on every frame.
+  const envelopeScale = pose.empty > 0 ? printScale
+    : Math.min(maxScale, Math.max(1, Math.ceil(sealed * renderZoom * 1.8)))
   // The small cutouts can afford 3x on high-DPI phones, like the crane wings.
   // Round 1.5x the projected size up to half steps to avoid shimmer when small.
   const maxArtScale = Math.max(3, maxScale)
@@ -172,8 +177,10 @@ function Studio({ data, viewer, controls, mobile }) {
   const heightAboveTable = (card.z + 4) / 58
   return (
     <div className="viewport-3d" style={{ perspective: fit * 1880 }} {...artwork}
-      data-opening={time < duration || undefined}>
-      <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{ transform, '--print-scale': printScale, '--art-scale': artScale }}>
+      data-phase={viewer.phase}>
+      <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{
+        transform, '--print-scale': printScale, '--art-scale': artScale, '--envelope-scale': envelopeScale,
+      }}>
         <div className="sleeve-shadow" style={{ opacity: raised, transform: shadow }} />
         <div className="paper-bundle" style={{ transform: bundle }}>
           <Envelope data={data} pose={pose} />
@@ -212,7 +219,7 @@ export function Stage({ data, viewer, preview = false, mobile = false }) {
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label={viewer.model
-        ? 'Thiệp cưới 3D. Kéo sang phải để rút thiệp. Khi thiệp đang mở, giữ để dừng, kéo dọc để mở hoặc khép, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay. Sau khi rút thiệp, kéo ngang để xoay, chụm hai ngón để thu phóng.'
+        ? 'Thiệp cưới 3D. Kéo để xoay, chụm hai ngón để thu phóng. Trong lúc mở thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay.'
         : 'Thiệp cưới. Kéo hoặc dùng phím mũi tên để di chuyển, chụm hai ngón để thu phóng.'}
       {...viewer.handlers}>
       <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} mobile={mobile} />

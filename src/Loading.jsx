@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Lotus } from './Icon.jsx'
 
-export function Loading({ error, label = 'Đang mở thiệp…' }) {
+export function Loading({ error, label = 'Đang tải thiệp…' }) {
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 45000)

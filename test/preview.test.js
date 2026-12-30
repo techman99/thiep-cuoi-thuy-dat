@@ -16,15 +16,15 @@ const vite = await createServer({
 })
 after(() => vite.close())
 const { Stage, viewLabels } = await vite.ssrLoadModule('/src/Stage.jsx')
-const { Guest } = await vite.ssrLoadModule('/src/Guest.jsx')
+const { Guest, OpenButton } = await vite.ssrLoadModule('/src/Guest.jsx')
 const { EditingField, fieldView } = await vite.ssrLoadModule('/src/fieldPreview.js')
 const draft = readContent().data
 const details = printDetails(draft)
 
-function render(view, field = null, data = details, camera = {}) {
+function render(view, field = null, data = details, camera = {}, phase = 'closed') {
   const viewer = {
-    view, model: view === 'studio', size: { w: 960, h: 760 },
-    camera: { zoom: 1, tilt: 53, yaw: 9, angle: 90, x: 0, y: 0, ...camera },
+    view, phase, model: view === 'studio', size: { w: 960, h: 760 },
+    camera: { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0, ...camera },
   }
   return renderToStaticMarkup(createElement(EditingField.Provider, { value: field },
     createElement(Stage, { viewer, data, preview: true })))
@@ -141,11 +141,40 @@ test('The guest starts on the folded 3D card and uses the envelope date for the 
     data.invitation.envelopeDate = envelope
     const html = renderToStaticMarkup(createElement(Guest, { data }))
     assert.match(html, /data-view="studio" aria-pressed="true"/)
+    assert.match(html, /data-phase="closed"/)
+    assert.match(html, /id="replay" aria-label="Mở thiệp"/)
+    assert.doesNotMatch(html, /open-guide|Giữ để dừng|Kéo sang phải để rút/)
     assert.match(html, /class="upper-flap-3d"[^>]*rotateX\(0deg\)/)
     assert.ok(html.split('</header>')[0].includes(expected))
     assert.ok(withMetadata('<!--invitation-meta-->', data).includes(expected))
     assert.ok(html.includes('NGÀY 05 THÁNG 06 NĂM 2025'))
   }
+})
+
+test('Only an open 3D view offers replay, and returning to it renders the unfolded card', () => {
+  function action(phase, model) {
+    const viewer = { phase, model, printStatus: 'ready' }
+    const html = renderToStaticMarkup(createElement(OpenButton, { viewer }))
+    return html.match(/aria-label="([^"]+)"/)[1]
+  }
+  assert.equal(action('closed', true), 'Mở thiệp')
+  assert.equal(action('closed', false), 'Mở thiệp')
+  assert.equal(action('opening', true), 'Mở ngay')
+  assert.equal(action('paused', true), 'Tiếp tục')
+  assert.equal(action('open', true), 'Mở lại thiệp')
+  for (const phase of ['opening', 'paused', 'open']) assert.equal(action(phase, false), 'Xem thiệp 3D')
+  const open = render('studio', null, details, {}, 'open')
+  assert.match(open, /class="upper-flap-3d"[^>]*rotateX\(90deg\)/)
+  assert.match(open, /class="paper-bundle"[^>]*rotateY\(0deg\)/)
+})
+
+test('The sealed envelope uses a sharper print layer until the pieces separate', () => {
+  const scale = (zoom, phase) => {
+    const html = render('studio', null, details, { zoom }, phase)
+    return Number(html.match(/--envelope-scale:([\d.]+)/)[1])
+  }
+  assert.ok(scale(1, 'closed') > scale(1, 'open'))
+  assert.ok(scale(2, 'closed') > scale(1, 'closed'))
 })
 
 test('The envelope opens on its long side while the pop-up still hinges at the top', () => {
@@ -207,6 +236,18 @@ test('The outer envelope and the circular insert centre the same date inside the
   for (const [, , rows] of groups) {
     const offsets = [...rows.matchAll(/translate\(0 ([-.\d]+)\)/g)].map(match => Number(match[1]))
     assert.equal(offsets[0] + offsets.at(-1), 0)
+  }
+})
+
+test('The envelope reserves two columns and gives each narrow 1 a base in the correct column', () => {
+  const data = structuredClone(draft)
+  for (const [date, columns] of [['2027-02-21', [1]], ['2021-11-10', [-1, -1, 1, 1]]]) {
+    data.invitation.envelopeDate = date
+    const rows = render('envelope', null, printDetails(data)).split('class="date-rows"')[1].split('</g>')[0]
+    assert.match(rows, /data-columns="true"/)
+    assert.equal(rows.match(/text-anchor="start"/g).length, 3)
+    const feet = [...rows.matchAll(/<rect [^>]* x="([^"]+)"/g)]
+    assert.deepEqual(feet.map(match => Math.sign(Number(match[1]))), columns)
   }
 })
 

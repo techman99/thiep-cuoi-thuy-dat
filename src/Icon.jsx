@@ -1,6 +1,8 @@
 const icons = {
   share: 'M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2',
   replay: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  skip: 'M5 5l10 7-10 7zM19 5v14',
+  play: 'M6 4l13 8-13 8z',
   minus: 'M5 12h14',
   reset: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   plus: 'M5 12h14M12 5v14',

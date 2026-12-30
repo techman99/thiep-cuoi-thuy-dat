@@ -10,7 +10,7 @@ export default function Envelope({ data, pose }) {
   const transform = `translate3d(${x}px,${y}px,${z}px) rotateZ(${yaw}deg) rotateY(${turn}deg) scale3d(${size},${size},1)`
   return (
     <div className="env-3d" style={{ transform }}>
-      <div className="envelope-front card-svg-host"><Panel name="envelope" data={data} /></div>
+      <div className="envelope-front"><Panel name="envelope" data={data} /></div>
       <div className="envelope-lining" />
       {['left', 'head', 'foot'].map(edge =>
         <div key={edge} className={`paper-edge ${edge}`} style={{ '--thickness': `${thickness}px` }} />
