@@ -188,6 +188,15 @@ test('Only an open 3D view offers replay, and returning to it renders the unfold
   assert.match(open, /class="paper-bundle"[^>]*rotateY\(0deg\)/)
 })
 
+test('The open and fold button waits for the camera to return to the standard view', () => {
+  for (const phase of ['closed', 'open']) {
+    const viewer = { model: true, phase, printStatus: 'ready', camera: { centering: true } }
+    const html = renderToStaticMarkup(createElement(OpenButton, { viewer }))
+    assert.match(html, /aria-label="Căn giữa…" disabled/)
+    assert.doesNotMatch(html, /open-guide/)
+  }
+})
+
 test('The sealed envelope uses a sharper print layer until the pieces separate', () => {
   const scale = (zoom, phase) => {
     const html = render('studio', null, details, { zoom }, phase)

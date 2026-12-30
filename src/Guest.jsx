@@ -11,6 +11,7 @@ const actions = {
   opening: ['Mở ngay', 'skip'],
   paused: ['Tiếp tục', 'play'],
   open: ['Mở lại thiệp', 'replay'],
+  centering: ['Căn giữa…', 'reset'],
   closing: ['Đang gấp…', 'envelope'],
   return: ['Xem thiệp 3D', 'eye'],
 }
@@ -26,11 +27,12 @@ function OpenGuide() {
 
 export function OpenButton({ viewer }) {
   const { phase, model, printStatus } = viewer
-  const action = !model && phase !== 'closed' ? 'return' : phase
+  const action = viewer.camera?.centering ? 'centering' : !model && phase !== 'closed' ? 'return' : phase
   const [label, icon] = actions[action]
-  const waiting = model && phase === 'closed' && printStatus === 'ready'
+  const waiting = model && action === 'closed' && printStatus === 'ready'
+  const busy = action === 'closing' || action === 'centering'
   return (
-    <button id="replay" aria-label={label} disabled={action === 'closing'} onClick={viewer.openInvitation}>
+    <button id="replay" aria-label={label} disabled={busy} onClick={viewer.openInvitation}>
       <Icon name={icon} /><span className="action-label">{label}</span>
       {waiting && <OpenGuide />}
     </button>

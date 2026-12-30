@@ -3,6 +3,7 @@ import { preparePrint } from './printAssets.js'
 import { duration } from './opening.js'
 
 const initial = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
+const resetDuration = 420
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 const arrows = { ArrowRight: [26, 0], ArrowLeft: [-26, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -53,31 +54,32 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     return () => { active = false }
   }, [])
 
-  function place(next, renderZoom) {
+  function place(next, renderZoom, centering = false) {
     position.current = next
-    setCamera(renderZoom ? { ...next, renderZoom } : next)
+    setCamera(renderZoom ? { ...next, renderZoom, centering } : next)
   }
 
-  function moveTo(to, duration = 0) {
+  function moveTo(to, duration = 0, onArrival) {
     setPrevious(null)
     motion.current?.cancel()
     motion.current = null
     const from = position.current
-    if (!duration || reducedMotion() || from === to) {
+    function arrive() {
+      motion.current = null
       place(to)
-      return
+      onArrival?.()
     }
+    if (!duration || reducedMotion() || from === to) return arrive()
     // Return by the shorter arc, even after several complete rotations.
     const turn = ((from.yaw - to.yaw) % 360 + 540) % 360 - 180
+    if (!turn && from.tilt === to.tilt && from.x === to.x && from.y === to.y &&
+        Math.abs(from.zoom - to.zoom) < .0001) return arrive()
     // Prepare the sharper print once instead of reallocating layers mid-zoom.
     const renderZoom = Math.max(from.zoom, to.zoom)
-    place(from, renderZoom)
+    const centering = !!onArrival
+    place(from, renderZoom, centering)
     const cancel = animate(duration, t => {
-      if (t === 1) {
-        motion.current = null
-        place(to)
-        return
-      }
+      if (t === 1) return arrive()
       const remaining = (1 - t) ** 3
       place({
         zoom: to.zoom + (from.zoom - to.zoom) * remaining,
@@ -85,23 +87,25 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
         y: to.y + (from.y - to.y) * remaining,
         tilt: to.tilt + (from.tilt - to.tilt) * remaining,
         yaw: to.yaw + turn * remaining,
-      }, renderZoom)
+      }, renderZoom, centering)
     })
-    motion.current = { cancel, to }
+    motion.current = { cancel, to, centering }
   }
 
   function reset() {
+    if (motion.current?.centering) return
     fingers.current.clear()
-    moveTo(initial, 420)
+    moveTo(initial, resetDuration)
   }
 
-  function select(next, animate = false) {
+  function select(next, animate = false, targetCamera) {
     if (next === view) return reset()
-    if (model) studioCamera.current = position.current
+    const positionBeforeSelection = position.current
+    if (model) studioCamera.current = positionBeforeSelection
     fingers.current.clear()
     const reversing = animate && previous?.view === next && (model || next === 'studio')
     const destination = reversing ? previous.camera : next === 'studio' ? studioCamera.current : initial
-    moveTo(destination)
+    moveTo(targetCamera ?? destination)
     // Keep the actual paper on screen until the new print is ready to lift.
     // Programmatic jumps to a field in the editor still take effect immediately.
     if (animate && !reducedMotion() && printStatus === 'ready' && size.w && size.h) {
@@ -110,31 +114,38 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
       const progress = reversing
         ? stage.current.querySelector('.print')?.getAnimations?.()[0]?.effect.getComputedTiming().progress
         : undefined
-      if (!reversing || progress != null) setPrevious({ view, model, camera, phase, progress })
+      if (!reversing || progress != null) setPrevious({ view, model, camera: positionBeforeSelection, phase, progress })
     }
     setView(next)
   }
 
   function openInvitation() {
+    if (motion.current?.centering) return
     if (!model) {
-      select('studio', true)
-      if (phase !== 'closed') return
+      // Returning the sheet already animates from its current zoom. Land at
+      // the standard view before opening, even if the saved studio was zoomed.
+      const opening = phase === 'closed'
+      select('studio', true, opening ? initial : undefined)
+      if (opening) {
+        elapsed.current = 0
+        setPhase('opening')
+      }
+      return
     }
-    if (model) setPrevious(null)
+    setPrevious(null)
     if (phase === 'opening') return setPhase('open')
     if (phase === 'paused') return setPhase('opening')
     if (phase === 'closing') return
-    if (phase === 'open') {
-      reset()
-      elapsed.current = duration
-      setPhase('closing')
-      return
-    }
-    elapsed.current = 0
-    setPhase('opening')
+    const closing = phase === 'open'
+    fingers.current.clear()
+    moveTo(initial, resetDuration, () => {
+      elapsed.current = closing ? duration : 0
+      setPhase(closing ? 'closing' : 'opening')
+    })
   }
 
   function magnify(ratio, smooth = true) {
+    if (motion.current?.centering) return
     // Queue rapid button presses against the destination, but let gestures take over immediately.
     const old = (smooth && motion.current?.to) || position.current
     const zoom = clamp(old.zoom * ratio, 0.65, 2.85)
@@ -142,6 +153,7 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
   }
 
   function drag(dx, dy, pan) {
+    if (motion.current?.centering) return
     const old = position.current
     if (pan || !model) {
       const maxX = size.w * old.zoom * 0.46

@@ -246,7 +246,7 @@ export function Stage({ data, viewer, preview = false, mobile = false }) {
 
 export function Zoom({ viewer }) {
   return (
-    <div className="zoom">
+    <div className="zoom" inert={viewer.camera.centering}>
       <button type="button" aria-label="Thu nhỏ" onClick={() => viewer.magnify(1 / 1.2)}><Icon name="minus" /></button>
       <button type="button" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"
         onClick={viewer.reset}><Icon name="reset" /></button>
