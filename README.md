@@ -57,7 +57,7 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chỉnh nội dung
 
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
-- Khi tải trang khách hoặc chọn **Thiệp 3D**, bao lật lại, nắp mở và hai tờ thiệp trượt ra. Bìa thiệp nâng lên cùng cô dâu, chú rể, hoa sen và đôi hạc. Chọn **Mở lại thiệp** để xem lại. Nếu thiết bị bật chế độ giảm chuyển động, thiệp hiện ngay ở trạng thái mở.
+- Khi tải trang khách hoặc chọn **Thiệp 3D**, bao lật lại, nắp mở dọc cạnh dài bên phải và hai tờ thiệp trượt ngang ra. Bạn cũng có thể kéo sang phải để tự rút thiệp. Bìa thiệp nâng lên cùng cô dâu, chú rể, hoa sen và đôi hạc. Chọn **Mở lại thiệp** để xem lại. Nếu thiết bị bật chế độ giảm chuyển động, thiệp hiện ngay ở trạng thái mở.
 - Trong lúc mở, nhấn giữ để dừng, kéo lên để mở thêm hoặc kéo xuống để khép lại. Thả tay để tiếp tục. Sau khi chọn vùng xem thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, nhấn **End** để mở ngay. Nút **Đặt lại góc nhìn** và phím **Home** đưa thiệp về giữa mà không phát lại từ đầu.
 - Khi chọn một ô nhập, bản xem trước tự mở mặt thiệp tương ứng và khoanh nhẹ phần đang sửa. Trên điện thoại, phần này hiện ngay phía trên biểu mẫu. Viền chỉ xuất hiện trong trang quản trị và đứng yên nếu thiết bị bật chế độ giảm chuyển động.
 - Nhập **Họ và tên đệm** cùng **Tên** để in họ tên đầy đủ trên tờ hôn lễ. Ví dụ, nhập `Nguyễn Thị` và `Thuỷ`. Với mỗi người, chọn **Tên đã nhập** (Thuỷ), **Đệm + tên** (Thị Thuỷ) hoặc **Họ + tên** (Nguyễn Thuỷ) để hiển thị trên tiêu đề, bao thiệp và thiệp 3D.

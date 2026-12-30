@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { duration } from './opening.js'
+import { duration, pullEnd } from './opening.js'
 
 // This clock lives on the mounted paper, so the header, editor and controls
 // don't re-render on each frame. Start again only for a new face or a replay.
@@ -34,23 +34,32 @@ export function useOpening(viewer, pending, editing) {
       hand = null
       seek(duration)
     }
-    // A held finger arrests the paper. Vertical movement scrubs the same
-    // physical path backwards or forwards; a horizontal drag still orbits.
+    // Pull through the long edge while the invitation is inside. Once clear,
+    // horizontal movement orbits again. Vertical movement scrubs the full path.
     const controls = {
       finish,
       hold() {
         if (current >= duration) return
         stop()
-        hand = { start: current, x: 0, y: 0, distance: Math.max(180, viewer.handlers.ref.current.clientHeight * .62) }
+        const { clientWidth, clientHeight } = viewer.handlers.ref.current
+        hand = {
+          start: current, x: 0, y: 0, distance: Math.max(180, clientHeight * .62),
+          travel: Math.max(120, Math.min(clientWidth * .45, clientHeight * .46)),
+        }
       },
       pull(dx, dy) {
         if (!hand) return false
         hand.x += dx
         hand.y += dy
         if (!hand.axis && Math.hypot(hand.x, hand.y) >= 5) {
-          hand.axis = Math.abs(hand.x) > Math.abs(hand.y) ? 'orbit' : 'open'
+          if (Math.abs(hand.x) > Math.abs(hand.y)) hand.axis = hand.start < pullEnd ? 'draw' : 'orbit'
+          else hand.axis = 'open'
         }
         if (hand.axis === 'orbit') return false
+        if (hand.axis === 'draw') {
+          const delta = hand.x * Math.max(1240, pullEnd - hand.start) / hand.travel
+          seek(Math.min(pullEnd, hand.start + delta))
+        }
         if (hand.axis === 'open') seek(hand.start - hand.y * duration / hand.distance)
         return true
       },

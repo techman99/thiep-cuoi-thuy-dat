@@ -342,7 +342,8 @@ function Couple({ data: { bride, groom } }) {
 const faces = {
   envelope: Envelope, front: Cover, back: Thanks, vuquy: Ceremony, bottom: Reception,
   moon: Moon, wide: Couple,
-  envBack: ({ data }) => <Line x={69} y={23} size={5.3} color={wine} spacing={0.45} bold>{data.initials}</Line>,
+  envBack: ({ data, sideLid }) => <Line x={sideLid ? 116 : 69} y={sideLid ? 96 : 23}
+    size={5.3} color={wine} spacing={0.45} bold>{data.initials}</Line>,
   lotus: () => <Picture file="lotus.webp" x="4.644" y="0.249" width="120.012" height="48.458" />,
 }
 
@@ -383,7 +384,7 @@ function outlineFields(root, detail) {
   }
 }
 
-export const Panel = memo(function Panel({ name, data, box, detail = false }) {
+export const Panel = memo(function Panel({ name, data, box, detail = false, sideLid = false }) {
   const ref = useRef(null)
   const editingField = useContext(EditingField)
   const [w, h] = sizes[name]
@@ -419,8 +420,10 @@ export const Panel = memo(function Panel({ name, data, box, detail = false }) {
   return (
     <svg ref={ref} viewBox={box || `0 0 ${w} ${h}`} xmlns="http://www.w3.org/2000/svg"
       strokeLinecap="round" strokeLinejoin="round" textAnchor="middle" data-panel={name}>
-      {hasBackground && <Picture file={`${name === 'lotusBack' ? 'lotus' : name}.svg`} x={wide ? -14 : 0} width={wide ? 158 : w} height={h} />}
-      {Face && <Face data={data} />}
+      {hasBackground && <Picture file={`${name === 'lotusBack' ? 'lotus' : name}.svg`}
+        transform={sideLid ? `translate(${w} 0) rotate(90) scale(${h / w} 1)` : undefined}
+        x={wide ? -14 : 0} width={wide ? 158 : w} height={h} />}
+      {Face && <Face data={data} sideLid={sideLid} />}
     </svg>
   )
 })

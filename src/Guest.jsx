@@ -68,7 +68,7 @@ export function Guest({ data }) {
         <p id="hint" aria-live="polite">
           {viewer.model && viewer.camera.zoom <= 1.25
             ? <>
-              <span className="opening-hint">Giữ để tạm dừng · Kéo lên để mở, kéo xuống để khép · Nhấn End để mở ngay</span>
+              <span className="opening-hint">Kéo sang phải để rút thiệp · Giữ để dừng · Kéo dọc để mở hoặc khép · Nhấn End để mở ngay</span>
               <span className="orbit-hint">Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng</span>
             </>
             : 'Phóng to và kéo để đọc từng chi tiết'}

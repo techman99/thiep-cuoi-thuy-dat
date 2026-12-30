@@ -148,6 +148,14 @@ test('The guest starts on the folded 3D card and uses the envelope date for the 
   }
 })
 
+test('The envelope opens on its long side while the pop-up still hinges at the top', () => {
+  const html = render('studio', null, details, { angle: 0 })
+  assert.match(html, /class="envelope-lid"[^>]*rotateY\(0deg\)/)
+  assert.match(html, /class="paper-edge head"/)
+  assert.doesNotMatch(html, /class="paper-edge right"/)
+  assert.match(html, /class="upper-flap-3d"[^>]*rotateX\(0deg\)/)
+})
+
 test('Only the admin preview offers the back of the envelope', () => {
   const views = viewLabels('Hôn lễ')
   assert.deepEqual(Object.keys(views), ['studio', 'vuquy', 'bottom', 'front', 'back', 'envelope'])

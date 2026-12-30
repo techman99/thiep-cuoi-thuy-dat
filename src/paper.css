@@ -64,7 +64,7 @@
 .envelope-lining {
   transform: translateZ(-3.95px);
   backface-visibility: hidden;
-  background: linear-gradient(#eadfc9, #bfa886 26%);
+  background: linear-gradient(to left,#eadfc9, #bfa886 26%);
   box-shadow: 0 14px 28px #40261038;
 }
 .paper-edge {
@@ -76,46 +76,45 @@
   transform-origin: left;
   transform: translateZ(-4px) rotateY(-90deg);
 }
-.paper-edge.right { left: 100% }
-.paper-edge.foot {
-  top: 100%;
+.paper-edge.head, .paper-edge.foot {
   width: 100%;
   height: var(--thickness);
   background: linear-gradient(#b8a481,#e9dbbf 75%,#bfae91);
   transform-origin: top;
   transform: translateZ(-4px) rotateX(90deg);
 }
+.paper-edge.foot { top: 100% }
 .envelope-pocket {
   background: #f7f3e9;
-  clip-path: path('M0 0 Q172.5 84 345 0 V470 H0Z');
+  clip-path: path('M0 0 H345 Q261 235 345 470 H0Z');
 }
 /* Only the bottom of the printed back belongs to the stationary pocket. */
 .envelope-pattern { clip-path: inset(24% 0 0) }
 .envelope-folds {
   background:
-    linear-gradient(148deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
-    linear-gradient(-148deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
-    linear-gradient(180deg,#bba67530,transparent 52%);
+    linear-gradient(38deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
+    linear-gradient(142deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
+    linear-gradient(to left,#bba67530,transparent 52%);
   box-shadow: inset 0 -2px 3px #ae95623d;
 }
 .envelope-lid {
-  transform-origin: 50% 0;
+  transform-origin: right center;
   transform-style: preserve-3d;
 }
-/* The curved die line in envBack.svg, scaled from 138 mm to 345 px. */
+/* The original curved die line turned 90 degrees along the 188 mm edge. */
 .lid-outside, .lid-inside, .lid-shadow {
-  clip-path: path('M0 0 Q17.5 10 77.5 60 Q172.5 142.5 267.5 60 Q327.5 10 345 0Z');
+  clip-path: path('M345 0 Q335 23.84 285 105.58 Q202.5 235 285 364.42 Q335 446.16 345 470Z');
   backface-visibility: hidden;
 }
 .lid-shadow {
-  top: 3px;
+  left: -3px;
   background: #82633544;
-  transform-origin: top;
+  transform-origin: right;
 }
-.lid-shade { background: linear-gradient(#86512c,transparent 37%) }
+.lid-shade { background: linear-gradient(to left,#86512c,transparent 37%) }
 .lid-inside {
-  transform: rotateY(180deg);
-  background: linear-gradient(#b8996b,#ece0c7 3%,#fff9ec 20%,#efe3c8 24%);
+  transform: rotateX(180deg);
+  background: linear-gradient(to left,#b8996b,#ece0c7 3%,#fff9ec 27%,#efe3c8 32%);
 }
 .vuquy-3d {
   width: 315px;

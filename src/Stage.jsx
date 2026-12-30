@@ -4,7 +4,7 @@ import { prepareImages } from './printAssets.js'
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
-import { craneAngle, duration, framing, openingPose } from './opening.js'
+import { craneAngle, duration, framing, lotusAngle, openingPose } from './opening.js'
 import { useOpening } from './useOpening.js'
 
 export function viewLabels(title, preview = false) {
@@ -62,8 +62,14 @@ function useArtwork() {
   return { ref: face, 'data-pending': pending || undefined }
 }
 
-function Struts({ tier, angle }) {
-  const style = { transform: `translateZ(-.2px) rotateX(${180 - angle}deg)` }
+function Struts({ tier, angle, behind = angle }) {
+  // The two tabs are 20 px up the lotus and slide behind the couple.
+  // Keep their tips attached while the two tiers rise at different angles.
+  const rad = Math.PI / 180
+  const dy = 45 + 20 * (Math.cos(angle * rad) - Math.cos(behind * rad))
+  const dz = 20 * (Math.sin(angle * rad) - Math.sin(behind * rad))
+  const tilt = 180 - angle + Math.atan2(dz, dy) / rad
+  const style = { transform: `translateZ(-.2px) rotateX(${tilt}deg) scaleY(${Math.hypot(dy, dz) / 45})` }
   return <>
     <div className={`paper-strut paper-strut-${tier}`} style={style} />
     <div className={`paper-strut paper-strut-${tier} second`} style={style} />
@@ -71,12 +77,13 @@ function Struts({ tier, angle }) {
 }
 
 function PopUp({ data, angle, pose }) {
-  const { y, z, yaw, pitch } = pose.card
-  const transform = `translate3d(0,${y}px,${z}px) rotateZ(${yaw}deg) rotateX(${pitch}deg)`
+  const { x, y, z, yaw, pitch } = pose.card
+  const transform = `translate3d(${x}px,${y}px,${z}px) rotateZ(${yaw}deg) rotateX(${pitch}deg)`
   const depth = 1.6 + (1 - Math.min(1, angle / 15)) * 3.3
   const flap = `translateZ(${depth}px) rotateX(${angle}deg)`
-  const tier = z => `translateZ(${z}px) rotateX(${angle - 180}deg)`
+  const tier = (z, tilt) => `translateZ(${z}px) rotateX(${tilt - 180}deg)`
   const wing = craneAngle(angle)
+  const lotus = lotusAngle(angle)
   const shade = Math.cos(angle * Math.PI / 180)
   return (
     <div className="popup-card-3d" style={{ transform }}>
@@ -87,13 +94,13 @@ function PopUp({ data, angle, pose }) {
         </div>
         <div className="flap-face lower-back-face"><Panel name="back" data={data} /></div>
         <div className="spine" />
-        <div className="popup-tier-couple wide" style={{ transform: tier(1.6) }}>
+        <div className="popup-tier-couple wide" style={{ transform: tier(1.6, angle) }}>
           <Struts tier="couple" angle={angle} />
           <div className="cut-paper" id="couple-print"><Panel name="wide" data={data} box="25 0 80 108" /></div>
           <div className="cut-back couple-back" aria-hidden="true"><Panel name="reverse" box="25 0 80 108" /></div>
           {['left', 'right'].map((side, i) => {
             const box = i ? '105 0 39 108' : '-14 0 39 108'
-            const transform = `translateZ(${wing / 180 * 0.55}px) rotateY(${i ? -wing : wing}deg)`
+            const transform = `translateZ(${wing / 180 * 0.2}px) rotateY(${i ? -wing : wing}deg)`
             return (
               <div className="wing" id={`fold-${side}`} key={side} style={{ transform }}>
                 <div><Panel name="wide" box={box} data={data} /></div>
@@ -102,8 +109,8 @@ function PopUp({ data, angle, pose }) {
             )
           })}
         </div>
-        <div className="popup-tier-lotus" style={{ transform: tier(1.35) }}>
-          <Struts tier="lotus" angle={angle} />
+        <div className="popup-tier-lotus" style={{ transform: tier(1.35, lotus) }}>
+          <Struts tier="lotus" angle={lotus} behind={angle} />
           <div className="cut-paper"><Panel name="lotus" /></div>
           <div className="cut-back" aria-hidden="true"><Panel name="lotusBack" /></div>
         </div>
@@ -151,7 +158,7 @@ function Studio({ data, viewer, controls, mobile }) {
   // Round 1.5x the projected size up to half steps to avoid shimmer when small.
   const maxArtScale = Math.max(3, maxScale)
   const artScale = Math.min(maxArtScale, Math.max(1, Math.ceil(resolution * 3) / 2))
-  const transform = `translate3d(${x - controls.side / 2}px, ${y + aim.y * projectedScale - controls.bottom / 2}px, 0)
+  const transform = `translate3d(${x + aim.x * projectedScale - controls.side / 2}px, ${y + aim.y * projectedScale - controls.bottom / 2}px, 0)
     scale3d(${projectedScale}, ${projectedScale}, ${fit})
     rotateX(${tilt - 53 + aim.tilt}deg) rotateZ(${yaw - 9 + aim.yaw}deg)`
   const bundle = `translateZ(${pose.lift}px) rotateY(${pose.turn}deg)`
@@ -171,7 +178,7 @@ function Studio({ data, viewer, controls, mobile }) {
         <div className="paper-bundle" style={{ transform: bundle }}>
           <Envelope data={data} pose={pose} />
           <div className="card-contact" style={{ opacity: (1 - .56 * heightAboveTable) * pose.empty,
-            transform: `translateY(${card.y + heightAboveTable * 14}px) translateZ(-5px)` }} />
+            transform: `translate3d(${card.x}px,${card.y + heightAboveTable * 14}px,-5px)` }} />
           <PopUp data={data} pose={pose} angle={camera.angle ?? pose.angle} />
           <div className="vuquy-3d card-svg-host" style={{ transform: insertTransform }}><Panel name="vuquy" data={data} /></div>
         </div>
@@ -205,7 +212,7 @@ export function Stage({ data, viewer, preview = false, mobile = false }) {
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label={viewer.model
-        ? 'Thiệp cưới 3D. Khi thiệp đang mở, giữ để dừng, kéo dọc để mở hoặc khép, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay. Kéo ngang để xoay, chụm hai ngón để thu phóng.'
+        ? 'Thiệp cưới 3D. Kéo sang phải để rút thiệp. Khi thiệp đang mở, giữ để dừng, kéo dọc để mở hoặc khép, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay. Sau khi rút thiệp, kéo ngang để xoay, chụm hai ngón để thu phóng.'
         : 'Thiệp cưới. Kéo hoặc dùng phím mũi tên để di chuyển, chụm hai ngón để thu phóng.'}
       {...viewer.handlers}>
       <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} mobile={mobile} />

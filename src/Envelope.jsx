@@ -12,7 +12,7 @@ export default function Envelope({ data, pose }) {
     <div className="env-3d" style={{ transform }}>
       <div className="envelope-front card-svg-host"><Panel name="envelope" data={data} /></div>
       <div className="envelope-lining" />
-      {['left', 'right', 'foot'].map(edge =>
+      {['left', 'head', 'foot'].map(edge =>
         <div key={edge} className={`paper-edge ${edge}`} style={{ '--thickness': `${thickness}px` }} />
       )}
       <div className="envelope-pocket" style={{ transform: `translateZ(${rim}px)` }}>
@@ -20,11 +20,11 @@ export default function Envelope({ data, pose }) {
           <Panel name="envBack" data={data} />
         </div>
         <div className="envelope-folds" />
-        <div className="lid-shadow" style={{ opacity: (1 - lid) ** 3, transform: `scaleY(${1 - lid})` }} />
+        <div className="lid-shadow" style={{ opacity: (1 - lid) ** 3, transform: `scaleX(${1 - lid})` }} />
       </div>
-      <div className="envelope-lid" style={{ transform: `translateZ(${hinge}px) rotateX(${lid * 180}deg)` }}>
+      <div className="envelope-lid" style={{ transform: `translateZ(${hinge}px) rotateY(${lid * 180}deg)` }}>
         <div className="lid-outside card-svg-host">
-          <Panel name="envBack" data={data} />
+          <Panel name="envBack" data={data} sideLid />
           <div className="lid-shade" style={{ opacity: Math.sin(lid * Math.PI) * .28 }} />
         </div>
         <div className="lid-inside" />
