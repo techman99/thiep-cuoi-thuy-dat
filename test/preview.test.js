@@ -134,6 +134,23 @@ test('A newly selected face stays hidden until all of its pictures are decoded',
   assert.equal(decoded, true)
 })
 
+test('Sheet changes keep the outgoing print behind one accessible reader and pair the two sides', () => {
+  const camera = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
+  const transition = (from, to) => renderToStaticMarkup(createElement(Stage, {
+    data: details, viewer: {
+      view: to, model: to === 'studio', camera, phase: 'open', size: { w: 960, h: 760 },
+      previous: { view: from, model: from === 'studio', camera, phase: 'open' },
+    },
+  }))
+  const turn = transition('bottom', 'back')
+  assert.equal(turn.match(/id="reader"/g).length, 1)
+  assert.match(turn, /aria-hidden="true" class="reader"/)
+  assert.match(turn, /id="reader".*data-panel="back".*class="sheet-reverse".*data-panel="bottom"/)
+  assert.match(transition('studio', 'front'), /class="sheet-reverse hinged".*data-panel="top".*data-panel="moon"/)
+  assert.doesNotMatch(transition('vuquy', 'front'), /sheet-reverse/)
+  assert.doesNotMatch(render('back'), /sheet-reverse|viewport-3d/)
+})
+
 test('The guest starts on the folded 3D card and uses the envelope date for the header and link', () => {
   const data = structuredClone(draft)
   data.ceremony.date = '2025-06-05'
@@ -162,7 +179,10 @@ test('Only an open 3D view offers replay, and returning to it renders the unfold
   assert.equal(action('opening', true), 'Mở ngay')
   assert.equal(action('paused', true), 'Tiếp tục')
   assert.equal(action('open', true), 'Mở lại thiệp')
-  for (const phase of ['opening', 'paused', 'open']) assert.equal(action(phase, false), 'Xem thiệp 3D')
+  assert.equal(action('closing', true), 'Đang gấp…')
+  const closing = renderToStaticMarkup(createElement(OpenButton, { viewer: { phase: 'closing', model: true } }))
+  assert.match(closing, /<button [^>]*disabled/)
+  for (const phase of ['opening', 'paused', 'open', 'closing']) assert.equal(action(phase, false), 'Xem thiệp 3D')
   const open = render('studio', null, details, {}, 'open')
   assert.match(open, /class="upper-flap-3d"[^>]*rotateX\(90deg\)/)
   assert.match(open, /class="paper-bundle"[^>]*rotateY\(0deg\)/)

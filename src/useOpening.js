@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { duration } from './opening.js'
+import { advancePaper, duration } from './opening.js'
 
 // Only the paper re-renders on each frame. The viewer keeps the elapsed time
 // so switching to a flat face suspends the clock without rewinding the paper.
@@ -12,12 +12,13 @@ export function useOpening(viewer, pending, editing) {
       setPhase('open')
       return
     }
-    if (phase !== 'opening' && phase !== 'paused') return
+    const closing = phase === 'closing'
+    if (!closing && phase !== 'opening' && phase !== 'paused') return
     setTime(elapsed.current)
     if (!ready || phase === 'paused') return
 
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const finish = () => setPhase('open')
+    const finish = () => setPhase(closing ? 'closed' : 'open')
     if (media.matches) {
       finish()
       return
@@ -26,8 +27,8 @@ export function useOpening(viewer, pending, editing) {
     function tick(now) {
       const delta = Math.min(80, now - (previous ?? now))
       previous = now
-      elapsed.current = Math.min(duration, elapsed.current + delta)
-      if (elapsed.current === duration) finish()
+      elapsed.current = advancePaper(elapsed.current, delta, closing)
+      if (elapsed.current === (closing ? 0 : duration)) finish()
       else {
         setTime(elapsed.current)
         frame = requestAnimationFrame(tick)

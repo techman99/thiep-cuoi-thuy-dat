@@ -6,6 +6,7 @@ import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
 import { craneAngle, framing, lotusAngle, openingPose } from './opening.js'
 import { useOpening } from './useOpening.js'
+import { moveSheet, reverseFace } from './sheetMotion.js'
 
 export function viewLabels(title, preview = false) {
   return {
@@ -39,15 +40,15 @@ export function ViewButtons({ viewer, title, preview = false }) {
 
   return Object.entries(viewLabels(title, preview)).map(([id, label]) => (
     <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
-      ref={viewer.view === id ? active : null} onClick={() => viewer.select(id)}>{label}</button>
+      ref={viewer.view === id ? active : null} onClick={() => viewer.select(id, true)}>{label}</button>
   ))
 }
 
-// Every change of face mounts new pictures. Keep the face hidden until they are
-// decoded, so the artwork fades in with the text instead of appearing after it.
-function useArtwork() {
+// Keep the previous sheet in place until the new artwork can move as one piece.
+function useArtwork(viewer, leaving) {
   const face = useRef(null)
   const [pending, setPending] = useState(true)
+  const { previous, setPrevious, view, size } = viewer
   useLayoutEffect(() => {
     let active = true
     const show = () => { if (active) setPending(false) }
@@ -59,7 +60,12 @@ function useArtwork() {
       clearTimeout(timer)
     }
   }, [])
-  return { ref: face, 'data-pending': pending || undefined }
+  useLayoutEffect(() => {
+    if (leaving || pending || !previous) return
+    const incoming = face.current
+    return moveSheet(incoming.previousElementSibling, incoming, previous, view, () => setPrevious(null))
+  }, [pending, leaving, previous, view, size, setPrevious])
+  return { ref: face, 'data-pending': pending || undefined, 'aria-hidden': leaving || undefined }
 }
 
 function Struts({ tier, angle, behind = angle }) {
@@ -135,12 +141,12 @@ function PopUp({ data, angle, pose }) {
   )
 }
 
-function Studio({ data, viewer, controls, mobile }) {
-  const artwork = useArtwork()
+function Studio({ data, viewer, controls, mobile, leaving }) {
+  const artwork = useArtwork(viewer, leaving)
   const editing = useContext(EditingField)
   const { camera, size: { w, h } } = viewer
   const { zoom, renderZoom = zoom, tilt, yaw, x, y } = camera
-  const time = useOpening(viewer, artwork['data-pending'], !!editing)
+  const time = useOpening(viewer, artwork['data-pending'] || !!viewer.previous, !!editing && !leaving)
   const portrait = h - controls.bottom > w * 1.15
   const pose = openingPose(time, portrait)
   const { camera: aim, sleeve, insert, card } = pose
@@ -177,7 +183,7 @@ function Studio({ data, viewer, controls, mobile }) {
   const heightAboveTable = (card.z + 4) / 58
   return (
     <div className="viewport-3d" style={{ perspective: fit * 1880 }} {...artwork}
-      data-phase={viewer.phase}>
+      data-phase={viewer.phase} data-packed={pose.empty < 1 || undefined}>
       <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{
         transform, '--print-scale': printScale, '--art-scale': artScale, '--envelope-scale': envelopeScale,
       }}>
@@ -194,19 +200,26 @@ function Studio({ data, viewer, controls, mobile }) {
   )
 }
 
-function Reader({ data, viewer, controls, mobile }) {
-  const artwork = useArtwork()
+function Reader({ data, viewer, controls, mobile, leaving, other }) {
+  const artwork = useArtwork(viewer, leaving)
   const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
   const [pw, ph] = sizes[view]
+  const reverse = reverseFace[view]
+  const turning = reverse && (other === 'studio' || (!leaving && other === reverse))
   const margin = mobile ? 12 : 16
   const fit = Math.max(0, Math.min((w - controls.side - margin * 2) / pw, (h - controls.bottom - 28) / ph))
   const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${zoom})`
   // Reuse the layer during movement, then let the SVG repaint at the final zoom.
   const willChange = renderZoom ? 'transform' : undefined
   return (
-    <div id="reader" {...artwork}>
+    <div id={leaving ? undefined : 'reader'} {...artwork} className="reader">
       <div className="print" style={{ width: pw * fit, height: ph * fit, transform, willChange }}>
         <Panel name={view} data={data} />
+        {turning &&
+          <div className={view === 'front' ? 'sheet-reverse hinged' : 'sheet-reverse'} aria-hidden="true">
+            <Panel name={reverse} data={data} />
+            {reverse === 'top' && <Panel name="moon" data={data} />}
+          </div>}
       </div>
     </div>
   )
@@ -215,14 +228,18 @@ function Reader({ data, viewer, controls, mobile }) {
 export function Stage({ data, viewer, preview = false, mobile = false }) {
   const sideTools = !preview && globalThis.matchMedia?.('(max-height:580px) and (orientation:landscape)').matches
   const controls = { bottom: sideTools ? 12 : 58, side: sideTools && mobile ? 52 : 0 }
-  const Scene = viewer.model ? Studio : Reader
+  const scenes = viewer.previous ? [{ ...viewer, ...viewer.previous }, viewer] : [viewer]
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label={viewer.model
         ? 'Thiệp cưới 3D. Kéo để xoay, chụm hai ngón để thu phóng. Trong lúc mở thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay.'
         : 'Thiệp cưới. Kéo hoặc dùng phím mũi tên để di chuyển, chụm hai ngón để thu phóng.'}
       {...viewer.handlers}>
-      <Scene key={viewer.view} data={data} viewer={viewer} controls={controls} mobile={mobile} />
+      {scenes.map(scene => {
+        const Scene = scene.model ? Studio : Reader
+        return <Scene key={scene.view} data={data} viewer={scene} controls={controls} mobile={mobile}
+          leaving={scene !== viewer} other={scene !== viewer ? viewer.view : viewer.previous?.view} />
+      })}
     </div>
   )
 }

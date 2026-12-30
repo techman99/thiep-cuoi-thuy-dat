@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { preparePrint } from './printAssets.js'
+import { duration } from './opening.js'
 
 const initial = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
@@ -28,6 +29,7 @@ function gap(pointers) {
 
 export function useViewer(start = 'studio', initialPhase = 'closed') {
   const [view, setView] = useState(start)
+  const [previous, setPrevious] = useState(null)
   // Keep the paper's progress and the user's viewpoint across face changes.
   const [phase, setPhase] = useState(initialPhase)
   const elapsed = useRef(0)
@@ -57,6 +59,7 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
   }
 
   function moveTo(to, duration = 0) {
+    setPrevious(null)
     motion.current?.cancel()
     motion.current = null
     const from = position.current
@@ -92,22 +95,41 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     moveTo(initial, 420)
   }
 
-  function select(next) {
+  function select(next, animate = false) {
     if (next === view) return reset()
     if (model) studioCamera.current = position.current
     fingers.current.clear()
-    moveTo(next === 'studio' ? studioCamera.current : initial)
+    const reversing = animate && previous?.view === next && (model || next === 'studio')
+    const destination = reversing ? previous.camera : next === 'studio' ? studioCamera.current : initial
+    moveTo(destination)
+    // Keep the actual paper on screen until the new print is ready to lift.
+    // Programmatic jumps to a field in the editor still take effect immediately.
+    if (animate && !reducedMotion() && printStatus === 'ready' && size.w && size.h) {
+      // A second tap can put the paper back before it reaches the reader.
+      // If the print is still decoding, the original is already in place.
+      const progress = reversing
+        ? stage.current.querySelector('.print')?.getAnimations?.()[0]?.effect.getComputedTiming().progress
+        : undefined
+      if (!reversing || progress != null) setPrevious({ view, model, camera, phase, progress })
+    }
     setView(next)
   }
 
   function openInvitation() {
     if (!model) {
-      select('studio')
+      select('studio', true)
       if (phase !== 'closed') return
     }
+    if (model) setPrevious(null)
     if (phase === 'opening') return setPhase('open')
     if (phase === 'paused') return setPhase('opening')
-    if (phase === 'open') reset()
+    if (phase === 'closing') return
+    if (phase === 'open') {
+      reset()
+      elapsed.current = duration
+      setPhase('closing')
+      return
+    }
     elapsed.current = 0
     setPhase('opening')
   }
@@ -154,19 +176,22 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     if (e.key === '+' || e.key === '=') magnify(1.2)
     else if (e.key === '-') magnify(1 / 1.2)
     else if (e.key === 'Home') reset()
+    else if (e.key === 'End' && model && phase === 'closing') setPhase('closed')
     else if (e.key === 'End' && active) setPhase('open')
     else if (e.key === ' ' && active) {
       if (!e.repeat) setPhase(phase === 'opening' ? 'paused' : 'opening')
     }
     else if (Object.hasOwn(arrows, e.key)) drag(...arrows[e.key], e.shiftKey)
     else return
+    setPrevious(null)
     e.preventDefault()
   }
 
   useLayoutEffect(() => {
     const element = stage.current
     function resize() {
-      setSize({ w: element.clientWidth, h: element.clientHeight })
+      const w = element.clientWidth, h = element.clientHeight
+      setSize(old => old.w === w && old.h === h ? old : { w, h })
     }
     const observer = new ResizeObserver(resize)
     observer.observe(element)
@@ -191,5 +216,5 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
+  return { view, previous, setPrevious, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
 }

@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { craneAngle, duration, framing, lotusAngle, openingPose } from '../src/opening.js'
+import { advancePaper, closingDuration, craneAngle, duration, framing, lotusAngle, openingPose } from '../src/opening.js'
+
+test('Folding retraces the same hinges and pocket faster and stops at the sealed envelope', () => {
+  assert.ok(closingDuration > 0 && closingDuration < duration)
+  for (const portrait of [false, true]) {
+    for (const fraction of [0, .25, .5, .75, 1]) {
+      const opening = advancePaper(0, fraction * duration, false)
+      const closing = advancePaper(duration, (1 - fraction) * closingDuration, true)
+      assert.deepEqual(openingPose(closing, portrait), openingPose(opening, portrait))
+    }
+  }
+  assert.equal(advancePaper(duration, closingDuration + 10, true), 0)
+  assert.equal(advancePaper(0, 80, true), 0)
+  assert.equal(advancePaper(duration - 5, 10, false), duration)
+})
 
 test('Both prints stay inside the envelope until the lid opens and clear the pocket before spreading', () => {
   for (const portrait of [false, true]) {

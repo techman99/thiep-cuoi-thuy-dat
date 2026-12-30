@@ -1,6 +1,13 @@
 // Paper dimensions in the studio's coordinates: 2.5 px per mm.
 // All pieces share a centre while packed. The hinge of the card is 225 px above it.
 export const duration = 6800
+export const closingDuration = 2600
+export function advancePaper(time, delta, closing) {
+  return closing
+    ? Math.max(0, time - delta * duration / closingDuration)
+    : Math.min(duration, time + delta)
+}
+
 const pullEnd = 3390
 const lerp = (a, b, p) => a + (b - a) * p
 const clamp = x => Math.max(0, Math.min(1, x))

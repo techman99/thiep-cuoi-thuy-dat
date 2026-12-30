@@ -11,6 +11,7 @@ const actions = {
   opening: ['Mở ngay', 'skip'],
   paused: ['Tiếp tục', 'play'],
   open: ['Mở lại thiệp', 'replay'],
+  closing: ['Đang gấp…', 'envelope'],
   return: ['Xem thiệp 3D', 'eye'],
 }
 
@@ -29,7 +30,7 @@ export function OpenButton({ viewer }) {
   const [label, icon] = actions[action]
   const waiting = model && phase === 'closed' && printStatus === 'ready'
   return (
-    <button id="replay" aria-label={label} onClick={viewer.openInvitation}>
+    <button id="replay" aria-label={label} disabled={action === 'closing'} onClick={viewer.openInvitation}>
       <Icon name={icon} /><span className="action-label">{label}</span>
       {waiting && <OpenGuide />}
     </button>
