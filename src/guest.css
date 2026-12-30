@@ -303,6 +303,9 @@ nav {
     font-size: .84rem
 }
 
+.opening-hint, .guest:has([data-opening]) .orbit-hint { display: none }
+.guest:has([data-opening]) .opening-hint { display: inline }
+
 #toast {
     position: fixed;
     left: 50%;

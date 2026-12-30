@@ -7,7 +7,7 @@ export const sizes = {
   envelope: [138, 188], envBack: [138, 188], vuquy: [126, 176],
   front: [130, 180], back: [130, 180], bottom: [130, 180],
   top: [130, 180], moon: [130, 180], wide: [130, 108],
-  reverse: [130, 108], lotus: [130, 49],
+  reverse: [130, 108], lotus: [130, 49], lotusBack: [130, 49],
 }
 
 const wine = '#571422'
@@ -419,7 +419,7 @@ export const Panel = memo(function Panel({ name, data, box, detail = false }) {
   return (
     <svg ref={ref} viewBox={box || `0 0 ${w} ${h}`} xmlns="http://www.w3.org/2000/svg"
       strokeLinecap="round" strokeLinejoin="round" textAnchor="middle" data-panel={name}>
-      {hasBackground && <Picture file={`${name}.svg`} x={wide ? -14 : 0} width={wide ? 158 : w} height={h} />}
+      {hasBackground && <Picture file={`${name === 'lotusBack' ? 'lotus' : name}.svg`} x={wide ? -14 : 0} width={wide ? 158 : w} height={h} />}
       {Face && <Face data={data} />}
     </svg>
   )

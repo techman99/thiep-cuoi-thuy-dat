@@ -66,7 +66,12 @@ export function Guest({ data }) {
           <ViewButtons viewer={viewer} title={ceremony.title} />
         </nav>
         <p id="hint" aria-live="polite">
-          {viewer.model ? 'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng' : 'Phóng to và kéo để đọc từng chi tiết'}
+          {viewer.model && viewer.camera.zoom <= 1.25
+            ? <>
+              <span className="opening-hint">Giữ để tạm dừng · Kéo lên để mở, kéo xuống để khép · Nhấn End để mở ngay</span>
+              <span className="orbit-hint">Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng</span>
+            </>
+            : 'Phóng to và kéo để đọc từng chi tiết'}
         </p>
       </footer>
     </ViewerPage>

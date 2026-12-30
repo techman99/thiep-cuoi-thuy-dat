@@ -37,40 +37,100 @@
   transform-style: preserve-3d;
 }
 
-.env-3d {
+.paper-bundle, .env-3d, .vuquy-3d, .popup-card-3d, .card-contact, .sleeve-shadow {
   position: absolute;
-  width: 345px;
-  height: 470px;
-  left: -84px;
-  top: 185px;
+  inset: 0;
+  margin: auto;
   transform-style: preserve-3d;
-  transform: translateZ(1px) rotateZ(-6deg);
-  box-shadow: -8px 18px 34px rgba(55, 45, 30, 0.22);
-  border-radius: 2px;
 }
 
-.vuquy-3d {
+.env-3d, .sleeve-shadow { width: 345px; height: 470px }
+.sleeve-shadow {
+  border-radius: 20%;
+  background: #53351038;
+  filter: blur(28px);
+}
+.envelope-front, .envelope-lining, .envelope-pocket, .envelope-lid,
+.envelope-pattern, .envelope-folds, .lid-outside, .lid-inside, .lid-shadow, .lid-shade {
   position: absolute;
+  inset: 0;
+}
+.envelope-front {
+  transform: translateZ(-4px) rotateY(180deg);
+  backface-visibility: hidden;
+  background: #f7f3e9;
+  box-shadow: -8px 18px 34px #372d1e38, 0 1px 3px #69492630;
+}
+.envelope-lining {
+  transform: translateZ(-3.95px);
+  backface-visibility: hidden;
+  background: linear-gradient(#eadfc9, #bfa886 26%);
+  box-shadow: 0 14px 28px #40261038;
+}
+.paper-edge {
+  position: absolute;
+  top: 0;
+  width: var(--thickness);
+  height: 100%;
+  background: linear-gradient(to right,#c8b893,#f7efdd 25%,#cbbb98 55%,#faf5e7);
+  transform-origin: left;
+  transform: translateZ(-4px) rotateY(-90deg);
+}
+.paper-edge.right { left: 100% }
+.paper-edge.foot {
+  top: 100%;
+  width: 100%;
+  height: var(--thickness);
+  background: linear-gradient(#b8a481,#e9dbbf 75%,#bfae91);
+  transform-origin: top;
+  transform: translateZ(-4px) rotateX(90deg);
+}
+.envelope-pocket {
+  background: #f7f3e9;
+  clip-path: path('M0 0 Q172.5 84 345 0 V470 H0Z');
+}
+/* Only the bottom of the printed back belongs to the stationary pocket. */
+.envelope-pattern { clip-path: inset(24% 0 0) }
+.envelope-folds {
+  background:
+    linear-gradient(148deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
+    linear-gradient(-148deg, transparent 30%, #ae956224 30.2%, transparent 30.6%),
+    linear-gradient(180deg,#bba67530,transparent 52%);
+  box-shadow: inset 0 -2px 3px #ae95623d;
+}
+.envelope-lid {
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+/* The curved die line in envBack.svg, scaled from 138 mm to 345 px. */
+.lid-outside, .lid-inside, .lid-shadow {
+  clip-path: path('M0 0 Q17.5 10 77.5 60 Q172.5 142.5 267.5 60 Q327.5 10 345 0Z');
+  backface-visibility: hidden;
+}
+.lid-shadow {
+  top: 3px;
+  background: #82633544;
+  transform-origin: top;
+}
+.lid-shade { background: linear-gradient(#86512c,transparent 37%) }
+.lid-inside {
+  transform: rotateY(180deg);
+  background: linear-gradient(#b8996b,#ece0c7 3%,#fff9ec 20%,#efe3c8 24%);
+}
+.vuquy-3d {
   width: 315px;
   height: 440px;
-  left: 697px;
-  top: 200px;
-  transform-style: preserve-3d;
-  transform: translateZ(1px) rotateZ(7deg);
-  box-shadow: 10px 18px 34px rgba(55, 45, 30, 0.22);
+  box-shadow: 10px 18px 34px #372d1e38, 0 2px 3px #5c341e20;
+  background: #fffefa;
+  backface-visibility: hidden;
 }
 
-/* In portrait, place both loose sheets in front of the open invitation. */
-.portrait .env-3d { left: 174px; top: 650px; scale: .65 }
-.portrait .vuquy-3d { left: 458px; top: 665px; scale: .65 }
-
-.popup-card-3d {
-  position: absolute;
+.popup-card-3d, .card-contact {
   width: 325px;
   height: 450px;
-  left: 317.5px;
-  top: 230px;
-  transform-style: preserve-3d;
+}
+.card-contact {
+  box-shadow: 0 3px 5px #523a202d, 0 18px 42px #2a221643;
 }
 
 /* Lower Flap (Inside-Bottom Invitation Panel + Back Cover Thank You) */
@@ -78,7 +138,6 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  box-shadow: 0 18px 42px rgba(42, 34, 22, 0.28);
 }
 
 .flap-face {
@@ -120,7 +179,33 @@
 .upper-front-cover {
   transform: translateZ(1.1px);
   background: #efece0;
-  box-shadow: 0 6px 20px rgba(38, 30, 18, 0.16);
+  box-shadow: 0 1px 2px #40260f26;
+}
+
+.spine, .cover-edge {
+  position: absolute;
+  width: 100%;
+  height: 2.2px;
+  transform-origin: top;
+  background: linear-gradient(#e4d8be,#bdac8e,#f7f3e9);
+}
+.spine { top: 0; transform: translateZ(1px) rotateX(90deg) }
+.cover-edge { top: 100%; transform: translateZ(-1.1px) rotateX(90deg) }
+.cover-shadow, .cover-sheen, .spine-shade, .lower-inside-face::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cover-shadow {
+  transform-origin: top;
+  background: linear-gradient(#48351f99 0%,#54351788 75%,#60452855 90%,transparent);
+}
+.cover-sheen { background: linear-gradient(115deg,#f0dbb5aa,#fff6e055 44%,#6e502d55) }
+.spine-shade { background: linear-gradient(0deg, #69431caa,transparent 25%) }
+.lower-inside-face::after {
+  content: '';
+  background: linear-gradient(#65461f35,transparent 20%),
+    radial-gradient(ellipse 48% 2.6% at 49% 18%,#643e1438,transparent);
 }
 
 .upper-inside-backdrop {
@@ -163,6 +248,14 @@
   position:absolute;
   inset:0;
 }
+.cut-paper, .cut-back { backface-visibility: hidden }
+.cut-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+.cut-back svg { width: 100%; height: 100%; transform: scaleX(-1) }
+.couple-back { inset-inline: 62.5px }
 .cut-paper svg,.wing>div:not(.reverse) svg {
   filter:drop-shadow(1px 3px 1px #765b343f) drop-shadow(2px 9px 15px #38220728);
 }
@@ -198,6 +291,9 @@
 /* The 80 mm centre panel stays between the two hinges at every resolution. */
 #couple-print { inset-inline: calc(50% - 100px * var(--face-scale)) }
 .card-svg-host svg {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: calc(100% * var(--print-scale));
   height: calc(100% * var(--print-scale));
   transform-origin: 0 0;

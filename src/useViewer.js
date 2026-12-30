@@ -29,7 +29,7 @@ function gap(pointers) {
 export function useViewer(start = 'studio') {
   const [view, setView] = useState(start)
   const [replay, setReplay] = useState(0)
-  const [angle, setAngle] = useState(() => reducedMotion() ? 90 : 0)
+  const opening = useRef(null)
   const [camera, setCamera] = useState(initial)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [printStatus, setPrintStatus] = useState('loading')
@@ -38,7 +38,6 @@ export function useViewer(start = 'studio') {
   const motion = useRef(null)
   const fingers = useRef(new Map())
   const model = view === 'studio'
-  const visible = size.w > 0 && size.h > 0
 
   useLayoutEffect(() => {
     // Attach the load listeners before the browser can paint even a cached SVG.
@@ -49,16 +48,6 @@ export function useViewer(start = 'studio') {
     )
     return () => { active = false }
   }, [])
-
-  useLayoutEffect(() => {
-    if (printStatus !== 'ready' || !model || !visible) return
-    if (reducedMotion()) {
-      setAngle(90)
-      return
-    }
-    setAngle(0)
-    return animate(2300, t => setAngle(45 * (1 - Math.cos(Math.PI * t))))
-  }, [printStatus, model, visible, replay])
 
   function place(next, renderZoom) {
     position.current = next
@@ -98,6 +87,7 @@ export function useViewer(start = 'studio') {
 
   function reset() {
     fingers.current.clear()
+    opening.current?.release()
     moveTo(initial, 420)
   }
 
@@ -129,6 +119,8 @@ export function useViewer(start = 'studio') {
 
   function onPointerDown(e) {
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (fingers.current.size === 1 && !e.shiftKey && camera.zoom <= 1.25) opening.current?.hold()
+    else opening.current?.release()
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   function onPointerMove(e) {
@@ -138,15 +130,25 @@ export function useViewer(start = 'studio') {
     const before = pointers.size === 2 && gap(pointers)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (before) magnify(gap(pointers) / before, false)
-    else if (pointers.size === 1) drag(e.clientX - old.x, e.clientY - old.y, e.shiftKey || camera.zoom > 1.25)
+    else if (pointers.size === 1) {
+      const dx = e.clientX - old.x, dy = e.clientY - old.y
+      const pan = e.shiftKey || camera.zoom > 1.25
+      if (!pan && opening.current?.pull(dx, dy)) return
+      drag(dx, dy, pan)
+    }
   }
   function release(e) {
     fingers.current.delete(e.pointerId)
+    if (!fingers.current.size) opening.current?.release()
   }
   function onKeyDown(e) {
     if (e.key === '+' || e.key === '=') magnify(1.2)
     else if (e.key === '-') magnify(1 / 1.2)
     else if (e.key === 'Home') reset()
+    else if (e.key === 'End' && model) opening.current?.finish()
+    else if (e.key === ' ' && model) {
+      if (!e.repeat) opening.current?.toggle()
+    }
     else if (Object.hasOwn(arrows, e.key)) drag(...arrows[e.key], e.shiftKey)
     else return
     e.preventDefault()
@@ -180,5 +182,5 @@ export function useViewer(start = 'studio') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, camera: { ...camera, angle }, size, model, printStatus, handlers, select, reset, magnify }
+  return { view, camera, size, model, opening, replay, printStatus, handlers, select, reset, magnify }
 }
