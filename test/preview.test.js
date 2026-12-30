@@ -18,6 +18,7 @@ after(() => vite.close())
 const { Stage, viewLabels } = await vite.ssrLoadModule('/src/Stage.jsx')
 const { Guest } = await vite.ssrLoadModule('/src/Guest.jsx')
 const { EditingField, fieldView } = await vite.ssrLoadModule('/src/fieldPreview.js')
+const { extractionPose, poseForState } = await vite.ssrLoadModule('/src/useViewer.js')
 const draft = readContent().data
 const details = printDetails(draft)
 
@@ -122,7 +123,7 @@ test('Browsers without SVG decode wait for load and surface broken artwork', asy
 
 test('A newly selected face stays hidden until all of its pictures are decoded', async () => {
   assert.match(render('studio'), /class="viewport-3d"[^>]* data-pending="true"/)
-  assert.match(render('bottom'), /id="reader" data-pending="true"/)
+  assert.match(render('bottom'), /class="viewport-3d"[^>]* data-focus="bottom"[^>]* data-pending="true"/)
   const slow = Promise.withResolvers()
   const face = { querySelectorAll: () => [{ decode: () => Promise.resolve() }, { decode: () => slow.promise }] }
   let decoded = false
@@ -213,3 +214,50 @@ test('Removing the hall reduces the distance between the venue and address', () 
   }
   assert.ok(gap('Sảnh hoa') - gap('   ') > 6)
 })
+
+test('The tactile unboxing choreography flips to the wax seal, opens the flap, clears the pocket throat and unfolds in 3D', () => {
+  const guestHtml = renderToStaticMarkup(createElement(Guest, { data: draft }))
+  assert.match(guestHtml, /data-phase="front"/)
+  assert.match(guestHtml, /id="unbox-action"/)
+  assert.match(guestHtml, /class="wax-seal-3d"/)
+
+  const front = poseForState({ view: 'studio', phase: 'front' })
+  const sealed = poseForState({ view: 'studio', phase: 'sealed' })
+  const peek = poseForState({ view: 'studio', phase: 'peek' })
+  const studio = poseForState({ view: 'studio', phase: 'open' })
+
+  assert.equal(front.envFlip, 0)
+  assert.equal(front.flapAngle, 0)
+  assert.equal(front.angle, 0)
+
+  assert.equal(sealed.envFlip, 180)
+  assert.equal(sealed.flapAngle, 0)
+  assert.equal(sealed.sealRelease, 0)
+
+  assert.equal(peek.envFlip, 180)
+  assert.ok(peek.flapAngle > 160)
+  assert.equal(peek.sealRelease, 1)
+  // Inside the pocket, folded cards stay strictly behind the 11.8px back pocket wall
+  assert.ok(peek.popZ + 6 < 11.8 && peek.cerZ < peek.popZ)
+  assert.ok(peek.popY < peek.envY && peek.cerY < peek.envY)
+
+  // At the extraction apex (u = 0.44), cards clear the top edge of the envelope pocket before rising in Z
+  const apex = extractionPose(0.44, studio, peek)
+  const cardBottomEdge = apex.popY + 225
+  const envelopeTopEdge = apex.envY - 235
+  assert.ok(cardBottomEdge < envelopeTopEdge)
+  assert.equal(apex.angle, 0)
+
+  const settled = extractionPose(1, studio, peek)
+  assert.equal(settled.angle, 90)
+  assert.equal(settled.envFlip, 0)
+
+  // Focused reading poses fold and flip the physical pieces cleanly
+  const back = poseForState({ view: 'back', phase: 'open' })
+  assert.equal(back.angle, 0)
+  assert.equal(back.popFlip, 180)
+
+  const envBack = poseForState({ view: 'envBack', phase: 'open' })
+  assert.equal(envBack.envFlip, 180)
+})
+

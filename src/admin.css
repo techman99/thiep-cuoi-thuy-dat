@@ -195,7 +195,42 @@
 .preview-bar > button:disabled { opacity: .28 }
 .scroll-left svg { transform: rotate(90deg) }
 .scroll-right svg { transform: rotate(-90deg) }
-.preview .zoom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--ivory) }
+.preview-tools {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  max-width: calc(100% - 20px);
+}
+.preview-tools .zoom {
+  background: rgba(255, 253, 248, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.preview-unbox-btn {
+  background: rgba(255, 253, 248, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(188, 160, 118, 0.5);
+  color: var(--wine);
+  min-height: 38px;
+  padding: 6px 14px;
+  box-shadow: 0 3px 12px rgba(72, 48, 22, 0.09);
+}
+.preview-unbox-btn:hover { background: #f2e8d5 !important }
+.preview-unbox-cta {
+  background: linear-gradient(135deg, #7f1d30, #5b1120);
+  color: #fffdf8;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 6px 16px;
+  box-shadow: 0 5px 16px rgba(78, 18, 30, 0.24);
+}
+.preview-unbox-cta:hover { background: linear-gradient(135deg, #922439, #6b1526) !important }
 .field-highlight {
   fill: #d8892830;
   stroke: #b55b22;
