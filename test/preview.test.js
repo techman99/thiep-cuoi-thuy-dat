@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { readContent } from '../server/api.js'
 import { withMetadata } from '../server/metadata.js'
 import { fields, printDetails } from '../shared/content.js'
-import { prepareImages, preparePrint } from '../src/printAssets.js'
+import { paperMetrics, prepareImages, preparePrint } from '../src/printAssets.js'
 
 // Load the JSX without starting a listener or mounting the admin API.
 const vite = await createServer({
@@ -134,6 +134,17 @@ test('A newly selected face stays hidden until all of its pictures are decoded',
   assert.equal(decoded, true)
 })
 
+test('A broken image cannot reveal the page while another image is decoding', async () => {
+  const slow = Promise.withResolvers()
+  const face = { querySelectorAll: () => [{ decode: () => Promise.reject(new Error('broken')) }, { decode: () => slow.promise }] }
+  let settled = false
+  const ready = assert.rejects(prepareImages(face), /broken/).then(() => { settled = true })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(settled, false)
+  slow.resolve()
+  await ready
+})
+
 test('Sheet changes keep the outgoing print behind one accessible reader and pair the two sides', () => {
   const camera = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
   const transition = (from, to) => renderToStaticMarkup(createElement(Stage, {
@@ -172,10 +183,15 @@ test('The guest starts on the folded 3D card and uses the envelope date for the 
   }
 })
 
-test('Only the guest player mounts during loading, before the invitation has arrived', () => {
-  const loading = renderToStaticMarkup(createElement(Guest))
+test('Audio starts while artwork loads only in autoplay mode, and is absent when disabled', () => {
+  const loading = renderToStaticMarkup(createElement(Guest, { initialAudio: { music: 'auto' } }))
   assert.match(loading, /<audio[^>]*autoPlay=""[^>]*preload="auto"/i)
   assert.doesNotMatch(loading, /stage-3d-wrap/)
+  const manual = renderToStaticMarkup(createElement(Guest, { initialAudio: { music: 'manual' } }))
+  assert.match(manual, /<audio[^>]*preload="none"/)
+  assert.doesNotMatch(manual, /autoPlay/i)
+  const off = renderToStaticMarkup(createElement(Guest, { data: { ...draft, audio: { music: 'off' } } }))
+  assert.doesNotMatch(off, /<audio|music-controls/)
   const admin = renderToStaticMarkup(createElement(Guest, { data: draft, silent: true }))
   assert.doesNotMatch(admin, /<audio|music-controls/)
 })
@@ -211,13 +227,31 @@ test('The open and fold button waits for the camera to return to the standard vi
   }
 })
 
-test('The sealed envelope uses a sharper print layer until the pieces separate', () => {
-  const scale = (zoom, phase) => {
-    const html = render('studio', null, details, { zoom }, phase)
-    return Number(html.match(/--envelope-scale:([\d.]+)/)[1])
+test('Each piece retains its reading resolution while sealed, unfolded and zoomed', () => {
+  const faces = { envelope: 'envelope', envBack: 'envelope', vuquy: 'insert', front: 'print', bottom: 'print', back: 'print' }
+  const scale = (html, name) => Number(html.split(`--${name}-scale:`)[1].match(/^[\d.]+/)[0])
+  for (const zoom of [1, 2.85]) {
+    const closed = render('studio', null, details, { zoom })
+    const open = render('studio', null, details, { zoom }, 'open')
+    for (const [view, layer] of Object.entries(faces)) {
+      const reader = render(view, null, details, { zoom })
+      assert.equal(scale(closed, layer), scale(reader, 'reader'), view)
+      assert.equal(scale(open, layer), scale(closed, layer), view)
+    }
   }
-  assert.ok(scale(1, 'closed') > scale(1, 'open'))
-  assert.ok(scale(2, 'closed') > scale(1, 'closed'))
+  const zoomed = scale(render('studio', null, details, { zoom: 2 }), 'envelope')
+  assert.ok(zoomed > scale(render('studio'), 'envelope'))
+})
+
+test('Moving paper covers the device pixels on high-density phones without changing its projected size', () => {
+  for (const size of [[130, 180], [126, 176], [138, 188]]) {
+    const metrics = dpr => paperMetrics(size, { w: 393, h: 640 }, { side: 0, bottom: 58 }, true, 1, dpr)
+    for (const dpr of [1, 2, 3]) {
+      const { width, fit, scale } = metrics(dpr)
+      assert.equal(fit, metrics(1).fit)
+      assert.ok(width * scale >= width * fit * dpr)
+    }
+  }
 })
 
 test('The envelope opens on its long side while the pop-up still hinges at the top', () => {

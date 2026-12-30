@@ -1,10 +1,10 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { Panel, sizes } from './Panel.jsx'
-import { prepareImages } from './printAssets.js'
+import { paperMetrics, prepareImages } from './printAssets.js'
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
-import { craneAngle, framing, lotusAngle } from './opening.js'
+import { craneAngle, flapDepth, framing, lotusAngle, projectHinge } from './opening.js'
 import { useOpening } from './useOpening.js'
 import { moveSheet, reverseFace } from './sheetMotion.js'
 
@@ -63,13 +63,10 @@ function useArtwork(viewer, leaving, setFold) {
   useLayoutEffect(() => {
     let active = true
     const show = () => { if (active) setPending(false) }
-    // Broken artwork is reported on the first load. Never leave a later face hidden.
-    const timer = setTimeout(show, 2000)
+    // Keep the current sheet in place for as long as decoding takes. A failed
+    // request settles separately, so a slow response needn't reveal a partial print.
     prepareImages(face.current).then(show, show)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
+    return () => { active = false }
   }, [])
   useLayoutEffect(() => {
     if (leaving || pending || !previous) return
@@ -98,12 +95,12 @@ function Struts({ tier, angle, behind = angle }) {
   </>
 }
 
-function PopUp({ data, angle, pose }) {
+function PopUp({ data, angle, pose, projection }) {
   const { x, y, z, yaw, pitch } = pose.card
   const transform = `translate3d(${x}px,${y}px,${z}px) rotateZ(${yaw}deg) rotateX(${pitch}deg)`
-  const depth = 1.6 + (1 - Math.min(1, angle / 15)) * 3.3
-  const flap = `translateZ(${depth}px) rotateX(${angle}deg)`
-  const tier = (z, tilt) => `translateZ(${z}px) rotateX(${tilt - 180}deg)`
+  const hinge = (z, tilt) => projection ? projectHinge(tilt, projection)
+    : { transform: `translateZ(${z}px) rotateX(${tilt}deg)` }
+  const flap = hinge(flapDepth(angle), angle)
   const wing = craneAngle(angle)
   const lotus = lotusAngle(angle)
   const shade = Math.cos(angle * Math.PI / 180)
@@ -116,7 +113,7 @@ function PopUp({ data, angle, pose }) {
         </div>
         <div className="flap-face lower-back-face"><Panel name="back" data={data} /></div>
         <div className="spine" />
-        <div className="popup-tier-couple wide" style={{ transform: tier(1.6, angle) }}>
+        <div className="popup-tier-couple wide" style={hinge(1.6, angle - 180)}>
           <Struts tier="couple" angle={angle} />
           <div className="cut-paper" id="couple-print"><Panel name="wide" data={data} box="25 0 80 108" /></div>
           <div className="cut-back couple-back" aria-hidden="true"><Panel name="reverse" box="25 0 80 108" /></div>
@@ -131,13 +128,13 @@ function PopUp({ data, angle, pose }) {
             )
           })}
         </div>
-        <div className="popup-tier-lotus" style={{ transform: tier(1.35, lotus) }}>
+        <div className="popup-tier-lotus" style={hinge(1.35, lotus - 180)}>
           <Struts tier="lotus" angle={lotus} behind={angle} />
           <div className="cut-paper"><Panel name="lotus" /></div>
           <div className="cut-back" aria-hidden="true"><Panel name="lotusBack" /></div>
         </div>
       </div>
-      <div className="upper-flap-3d" style={{ transform: flap }}>
+      <div className="upper-flap-3d" style={flap} data-inside={projection && flap.zIndex < 0}>
         <div className="flap-face upper-front-cover">
           <Panel name="front" data={data} />
           <div className="cover-sheen" style={{ opacity: Math.sin(angle * Math.PI / 90) * .55 }} />
@@ -157,6 +154,8 @@ function PopUp({ data, angle, pose }) {
   )
 }
 
+const flatLayers = globalThis.matchMedia?.('(-webkit-transform-3d: 0)').matches
+
 function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
   const artwork = useArtwork(viewer, leaving, setFold)
   const editing = useContext(EditingField)
@@ -170,24 +169,20 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
   const height = h - controls.bottom - 8
   const fit = framing(aim, width, height, portrait, mobile)
   const rest = framing({ frame: 1, extended: 0 }, width, height, portrait, mobile)
-  const sealed = framing({ frame: 0, extended: 0, closeup: 1 }, width, height, portrait, mobile)
-  // The browser paints each 3D face before applying the camera transform.
-  // Use discrete resolutions so small wheel/pinch movements can reuse the same layer.
-  const maxScale = Math.max(2, Math.min(5, Math.floor(7 / (globalThis.devicePixelRatio || 1))))
+  // Use the reading size for each physical piece, even while it's folded or
+  // far from the camera. A returning zoomed sheet needs the same resolution.
+  const sheetScale = name => paperMetrics(sizes[name], viewer.size, controls, mobile, renderZoom).scale
+  const printScale = sheetScale('front')
+  const envelopeScale = sheetScale('envelope')
+  const insertScale = sheetScale('vuquy')
   const projectedScale = fit * zoom
-  const resolution = rest * renderZoom
-  const printScale = resolution <= 1 ? 1 : Math.min(maxScale, Math.ceil(resolution * 1.6))
-  // The envelope fills the camera before the three pieces separate. Keep its
-  // layer sharp through the turn, without reallocating it on every frame.
-  const envelopeScale = pose.empty > 0 ? printScale
-    : Math.min(maxScale, Math.max(1, Math.ceil(sealed * renderZoom * 1.8)))
-  // The small cutouts can afford 3x on high-DPI phones, like the crane wings.
-  // Round 1.5x the projected size up to half steps to avoid shimmer when small.
-  const maxArtScale = Math.max(3, maxScale)
-  const artScale = Math.min(maxArtScale, Math.max(1, Math.ceil(resolution * 3) / 2))
+  const maxArtScale = Math.max(3, Math.floor(4096 / (270 * (globalThis.devicePixelRatio || 1))))
+  const artScale = Math.min(maxArtScale, Math.max(2, Math.ceil(rest * renderZoom * 4) / 2))
+  const pitch = tilt - 53 + aim.tilt
+  const roll = yaw - 9 + aim.yaw
   const transform = `translate3d(${x + aim.x * projectedScale - controls.side / 2}px, ${y + aim.y * projectedScale - controls.bottom / 2}px, 0)
     scale3d(${projectedScale}, ${projectedScale}, ${fit})
-    rotateX(${tilt - 53 + aim.tilt}deg) rotateZ(${yaw - 9 + aim.yaw}deg)`
+    rotateX(${pitch}deg) rotateZ(${roll}deg)`
   const bundle = `translateZ(${pose.lift}px) rotateY(${pose.turn}deg)`
   const insertTransform = `translate3d(${insert.x}px,${insert.y}px,${insert.z}px)
     rotateZ(${insert.yaw}deg) scale(${insert.size})`
@@ -202,6 +197,7 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
       data-phase={viewer.phase} data-hinge-angle={pose.angle} data-packed={pose.empty < 1 || undefined}>
       <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{
         transform, '--print-scale': printScale, '--art-scale': artScale, '--envelope-scale': envelopeScale,
+        '--insert-scale': insertScale,
       }}>
         <div className="sleeve-shadow" style={{ opacity: raised, transform: shadow }} />
         <div className="paper-bundle" style={{ transform: bundle }}
@@ -209,8 +205,11 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
           <Envelope data={data} pose={pose} />
           <div className="card-contact" style={{ opacity: (1 - .56 * heightAboveTable) * pose.empty,
             transform: `translate3d(${card.x}px,${card.y + heightAboveTable * 14}px,-5px)` }} />
-          <PopUp data={data} pose={pose} angle={(camera.angle ?? pose.angle) * (1 - fold)} />
-          <div className="vuquy-3d card-svg-host" style={{ transform: insertTransform }}><Panel name="vuquy" data={data} /></div>
+          <PopUp data={data} pose={pose} angle={(camera.angle ?? pose.angle) * (1 - fold)}
+            projection={flatLayers ? { tilt: pitch, yaw: roll + card.yaw } : null} />
+          <div className="vuquy-3d" style={{ transform: insertTransform }}>
+            <div className="insert-face"><Panel name="vuquy" data={data} /></div>
+          </div>
         </div>
       </div>
     </div>
@@ -219,20 +218,14 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
 
 function Reader({ data, viewer, controls, mobile, leaving, other, setFold }) {
   const artwork = useArtwork(viewer, leaving, setFold)
-  const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
-  const [pw, ph] = sizes[view]
+  const { view, camera: { zoom, renderZoom = zoom, x, y } } = viewer
   const reverse = reverseFace[view]
   const turning = reverse && (other === 'studio' || (!leaving && other === reverse))
-  const margin = mobile ? 12 : 16
-  const fit = Math.max(0, Math.min((w - controls.side - margin * 2) / pw, (h - controls.bottom - 28) / ph))
-  const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${zoom})`
-  // Rasterize the SVG at reading resolution even when it starts far away.
-  // Cap the longest edge on dense displays and keep the layer through landing.
-  const maxScale = Math.max(1, 4096 / (ph * fit * (globalThis.devicePixelRatio || 1)))
-  const printScale = Math.min(maxScale, Math.max(2, Math.ceil(renderZoom ?? zoom)))
+  const { width, height, fit, scale } = paperMetrics(sizes[view], viewer.size, controls, mobile, renderZoom)
+  const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${fit * zoom})`
   return (
     <div id={leaving ? undefined : 'reader'} {...artwork} className="reader">
-      <div className="print" style={{ width: pw * fit, height: ph * fit, transform, '--reader-scale': printScale }}>
+      <div className="print" style={{ width, height, transform, '--reader-scale': scale }}>
         <Panel name={view} data={data} />
         {turning &&
           <div className="sheet-reverse" aria-hidden="true">

@@ -16,7 +16,7 @@ function Rename({ track, cancel, save }) {
   </form>
 }
 
-export default function MusicLibrary({ onExpire, onToggle, visible }) {
+export default function MusicLibrary({ onExpire, visible }) {
   const [open, setOpen] = useState(false)
   const [tracks, setTracks] = useState(null)
   const [renaming, setRenaming] = useState(null)
@@ -84,14 +84,13 @@ export default function MusicLibrary({ onExpire, onToggle, visible }) {
   }
 
   function toggle() {
-    onToggle()
     setOpen(!open)
     if (!open) requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }))
   }
 
   return <div className="section music-library" ref={section}>
     <button type="button" className="section-heading" aria-expanded={open} aria-controls="music-body" onClick={toggle}>
-      <Icon name="music" />Nhạc nền
+      <Icon name="music" />Thư viện nhạc
       {tracks && <span className="track-count">{tracks.length} bài</span>}
       <Icon name="chevron" />
     </button>
@@ -103,7 +102,7 @@ export default function MusicLibrary({ onExpire, onToggle, visible }) {
         <Icon name="upload" />Chọn một hoặc nhiều bài
       </button>
       <p>{musicFormats} · Tối đa 16 MB mỗi bài, {maxTracks} bài.</p>
-      <p>Thay đổi được lưu ngay. Thiệp phát lần lượt và lặp lại danh sách.</p>
+      <p>Thay đổi danh sách được lưu ngay. Chọn cách phát trong mục Điều khiển chức năng.</p>
       <div role="status">{status}</div>
       {error && <div role="alert">{error}<button type="button" disabled={busy} onClick={() => update()}>Tải lại danh sách</button></div>}
       <fieldset disabled={busy} aria-label="Danh sách nhạc">

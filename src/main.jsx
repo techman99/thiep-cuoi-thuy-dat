@@ -9,6 +9,10 @@ import './guest.css'
 
 const isAdmin = /\/admin(?:\/index\.html|\/)?$/.test(location.pathname)
 const Admin = lazy(() => import('./Admin.jsx'))
+// The dynamic page already knows the sound settings. Start audio without
+// waiting for the invitation request, image decoding or the opening gesture.
+const audioConfig = document.querySelector('meta[name="invitation-audio"]')
+const initialAudio = audioConfig && JSON.parse(audioConfig.content)
 
 function App() {
   const [invitation, setInvitation] = useState(null)
@@ -40,11 +44,10 @@ function App() {
     document.title = isAdmin ? 'Quản lý thiệp cưới' : `${couple} · ${ceremony.title}`
   }, [invitation])
 
-  // Mount the guest audio at once so the playlist and invitation load in parallel.
   if (!invitation && (isAdmin || error)) return <Loading error={error} />
   return isAdmin
     ? <Suspense fallback={<Loading />}><Admin initial={invitation} /></Suspense>
-    : <Guest data={invitation?.data} />
+    : <Guest data={invitation?.data} initialAudio={initialAudio} />
 }
 
 createRoot(document.getElementById('root')).render(<App />)

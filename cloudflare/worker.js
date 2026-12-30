@@ -5,7 +5,7 @@ import seed from '../data/invitation.json'
 import { cleanContent, validate } from '../shared/content.js'
 import { sessionDurationMs } from '../shared/session.js'
 import { withMetadata } from '../server/metadata.js'
-import { initializeMusic, musicRequest } from '../server/music.js'
+import { initializeMusic, musicRequest, tracks } from '../server/music.js'
 import { initializeInvitations, invitationId, readInvitation, updateInvitation } from './invitations.js'
 
 const pages = new Set(['/', '/index.html', '/admin', '/admin/', '/admin/index.html'])
@@ -61,9 +61,13 @@ export class Invitation extends DurableObject {
     initializeMusic(this.music)
   }
 
-  current() {
+  current(guestPage = false) {
     // Recompute the ETag on every read so direct SQL edits invalidate older drafts.
-    return record(readInvitation(this.sql))
+    const result = record(readInvitation(this.sql))
+    if (guestPage && result.data.audio.music !== 'off') {
+      result.playlist = tracks(this.music).map(({ id, title }) => ({ id, title }))
+    }
+    return result
   }
 
   sessionId(token) {
@@ -147,10 +151,10 @@ export default {
     if (pathname !== dataPath && !pages.has(pathname)) return env.ASSETS.fetch(request)
     if (!['GET', 'HEAD'].includes(request.method)) return error(405, 'Phương thức không được hỗ trợ.')
     if (pathname === dataPath) return sendContent(await invitation.current())
-    const [template, { data }] = await Promise.all([
-      env.ASSETS.fetch(new URL('/index.html', url)), invitation.current(),
+    const [template, { data, playlist }] = await Promise.all([
+      env.ASSETS.fetch(new URL('/index.html', url)), invitation.current(!pathname.startsWith('/admin')),
     ])
-    const html = withMetadata(await template.text(), data, url.origin)
+    const html = withMetadata(await template.text(), data, url.origin, playlist)
     return new Response(html, { headers: { ...noCache, 'Content-Type': 'text/html; charset=UTF-8' } })
   },
 }

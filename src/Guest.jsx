@@ -84,14 +84,15 @@ function Music({ sound, track: { title, state, canShuffle } }) {
   if (!title) return null
   const playing = state === 'playing' || state === 'loading'
   const label = playing ? 'Tắt nhạc' : state === 'error' ? 'Thử phát lại' : 'Bật nhạc'
-  const icon = state === 'muted' ? 'mute' : state === 'error' ? 'replay' : state === 'ready' ? 'play' : 'music'
+  const icon = state === 'muted' ? 'mute' : state === 'error' ? 'replay' : playing ? 'music' : 'play'
+  const caption = state === 'blocked' ? 'Chạm để bật nhạc' : state === 'error' ? 'Thử phát lại' : title
   return <div className="music-controls" role="group" aria-label="Nhạc nền">
     <button className="music-toggle" type="button" data-state={state} title={label + ' · ' + title}
       aria-label={label + ' · ' + title} onClick={() => sound.current?.toggle()}>
       {state === 'playing'
         ? <span className="music-bars" aria-hidden="true"><i /><i /><i /><i /></span>
         : <Icon name={icon} />}
-      <span className="music-title" aria-live="polite">{state === 'error' ? 'Thử phát lại' : title}</span>
+      <span className="music-title" aria-live="polite">{caption}</span>
     </button>
     {canShuffle && <button className="music-shuffle" type="button" title="Phát ngẫu nhiên bài khác"
       aria-label="Phát ngẫu nhiên bài khác" onClick={() => sound.current?.shuffle()}>
@@ -100,15 +101,23 @@ function Music({ sound, track: { title, state, canShuffle } }) {
   </div>
 }
 
-export function Guest({ data, silent = false }) {
+export function Guest({ data, silent = false, initialAudio }) {
   const audio = useRef(null)
   const sound = useRef(null)
+  const playlist = useRef(initialAudio?.playlist)
+  const { music = 'off', effects = 'off' } = data?.audio ?? initialAudio ?? {}
+  const enabled = !silent && music !== 'off'
   const [track, setTrack] = useState({})
   useEffect(() => {
     if (silent) return
     const controller = soundtrack(audio.current, paperSounds(base + 'paper.wav'), setTrack, trackUrl, lastTrack)
     sound.current = controller
-    musicList().then(controller.setTracks).catch(() => controller.setTracks([]))
+    if (enabled) {
+      const load = list => controller.setTracks(list, music === 'auto')
+      if (playlist.current) load(playlist.current)
+      else musicList().then(load, () => load([]))
+    }
+    playlist.current = null
     // A gesture may arrive during loading, or be a drag without a click.
     function interact(event) {
       if (!event.target.closest?.('.music-controls')) controller.interact()
@@ -121,10 +130,13 @@ export function Guest({ data, silent = false }) {
       controller.dispose()
       sound.current = null
     }
-  }, [silent])
+  }, [silent, enabled, music])
+  useEffect(() => {
+    sound.current?.setEffects(effects)
+  }, [silent, music, effects])
   return <>
-    {!silent && <audio ref={audio} autoPlay preload="auto" />}
-    {data ? <Invitation data={data} sound={sound} track={track} /> : <Loading />}
+    {enabled && <audio ref={audio} autoPlay={music === 'auto'} preload={music === 'auto' ? 'auto' : 'none'} />}
+    {data ? <Invitation data={data} sound={sound} track={enabled ? track : {}} /> : <Loading />}
   </>
 }
 

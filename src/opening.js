@@ -10,6 +10,19 @@ const smooth = x => x * x * (3 - 2 * x)
 const arc = x => 4 * x * (1 - x)
 const sine = degrees => Math.sin(degrees * Math.PI / 180)
 
+export function flapDepth(angle) {
+  return 1.6 + (1 - Math.min(1, angle / 15)) * 3.3
+}
+
+// Without a 3D compositor each nested rotation is flattened before the
+// camera is applied. Project the raised edge back into the table plane.
+export function projectHinge(angle, { tilt, yaw }) {
+  const rise = sine(angle) * Math.tan(tilt * Math.PI / 180)
+  const x = -sine(yaw) * rise
+  const y = sine(90 - angle) - sine(90 - yaw) * rise
+  return { transform: `matrix(1,0,${x},${y},0,0)`, zIndex: y < 0 ? -1 : 0 }
+}
+
 export function craneAngle(angle) {
   // Use the cover hinge as the only clock for both wings.
   // The tips start moving with the cover and settle as it approaches upright.

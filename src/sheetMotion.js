@@ -1,3 +1,5 @@
+import { flapDepth } from './opening.js'
+
 const matrix = node => new DOMMatrix(getComputedStyle(node).transform)
 
 // The turntable, bundle and each piece share their centre. Compose the current
@@ -14,14 +16,16 @@ function sheetOrigin(studio, print, view) {
   if (packed) {
     // With the outer face towards us, the long open edge is on the left.
     if (edge < 0) pose = pose.rotate(0, 180)
-  } else if (view === 'back') {
-    pose = pose.multiply(matrix(piece.querySelector('.lower-back-face')))
-  } else if (view === 'bottom') {
+  } else if (view === 'front') {
+    pose = pose.translate(0, 0, flapDepth(0)).multiply(matrix(piece.querySelector('.upper-front-cover')))
+  } else if (view === 'bottom' || view === 'back') {
+    // Both sides start at the visible page, including its depth.
     pose = pose.multiply(matrix(piece.querySelector('.lower-inside-face')))
+    if (view === 'back') pose = pose.rotate(0, 180)
   } else if (view === 'envelope') {
     pose = pose.multiply(matrix(piece.querySelector('.envelope-front')))
   }
-  const scale = piece.offsetWidth / parseFloat(print.style.width) * (packed ? .91 : 1)
+  const scale = packed ? .91 * piece.offsetWidth / print.offsetWidth : 1
   return { origin: pose.scale(scale), piece, packed, edge }
 }
 
@@ -29,39 +33,33 @@ const lift = 'cubic-bezier(.36,0,.66,.52)'
 const land = 'cubic-bezier(.3,.47,.26,1)'
 export const reverseFace = { back: 'bottom', bottom: 'back', envelope: 'envBack', envBack: 'envelope' }
 
-// After the hinge closes, the print and cover follow the same camera path.
-// Hand over while the card is still lifting, before it reaches reading size.
+// Close the real hinge first. At the exact folded position a single,
+// equally detailed sheet lifts all the way to its final reading plane.
 function focusCover(studio, reader, play, foldEnd) {
   const print = reader.querySelector('.print')
-  const table = studio.querySelector('.turntable-3d')
-  const card = studio.querySelector('.popup-card-3d')
-  const base = matrix(studio.querySelector('.paper-bundle')).multiply(matrix(card))
-  const face = matrix(card.querySelector('.upper-front-cover'))
-  const folded = base.translate(0, 0, 4.9).multiply(face)
-  const paper = folded.scale(card.offsetWidth / parseFloat(print.style.width))
-  const target = matrix(print).multiply(paper.inverse())
-  const start = matrix(table).toString()
-  const path = [
-    { transform: start },
-    { transform: start, offset: foldEnd * .68, easing: 'cubic-bezier(.37,0,.2,1)' },
-    { transform: target.toString() },
-  ]
+  const cover = studio.querySelector('.upper-front-cover')
+  const origin = sheetOrigin(studio, print, 'front').origin.toString()
   reader.style.perspective = studio.style.perspective
-  play(print, path.map(frame => ({ ...frame, transform: frame.transform + ' ' + paper })))
-  play(table, path)
+  play(print, [
+    { transform: origin },
+    { transform: origin, offset: foldEnd, easing: 'cubic-bezier(.37,0,.2,1)' },
+    { transform: print.style.transform },
+  ])
   play(reader, [
-    { opacity: 0 }, { opacity: 0, offset: foldEnd + .025 },
-    { opacity: 1, offset: foldEnd + .12 }, { opacity: 1 },
+    { visibility: 'hidden', easing: 'steps(1, end)' },
+    { visibility: 'visible', offset: foldEnd },
+    { visibility: 'visible' },
+  ])
+  play(cover, [
+    { visibility: 'visible' },
+    { visibility: 'hidden', offset: foldEnd },
+    { visibility: 'hidden' },
   ])
   play(studio, [
-    { opacity: 1 }, { opacity: 1, offset: foldEnd + .1 },
-    { opacity: 0, offset: foldEnd + .2 }, { opacity: 0 },
+    { opacity: 1, offset: foldEnd },
+    { opacity: 0, offset: .94 },
+    { opacity: 0 },
   ])
-  // Fading the envelope container would flatten its 3D layers and cull the
-  // front face before the card even begins to close.
-  for (const node of studio.querySelectorAll('.env-3d > .envelope-front, .env-3d > .paper-edge, .vuquy-3d')) {
-    play(node, [{ opacity: 1, offset: foldEnd * .76 }, { opacity: 0, offset: .92 }, { opacity: 0 }])
-  }
 }
 
 // Play the same hand-off backwards when the reader puts a sheet back.
@@ -69,51 +67,50 @@ function liftSheet(studio, reader, view, play) {
   const print = reader.querySelector('.print')
   const { origin, piece, packed, edge } = sheetOrigin(studio, print, view)
   const rest = print.style.transform
-  const width = Math.min(print.offsetWidth, reader.clientWidth)
-  const narrow = reader.clientWidth < width * 1.65
-  const side = view === 'vuquy' || view === 'back' ? 1 : -1
-  const distance = parseFloat(studio.style.perspective)
   reader.style.perspective = studio.style.perspective
-  let reach
   if (packed) {
     // Slide the sleeve away while the sheet is still behind its edge.
+    const width = Math.min(print.getBoundingClientRect().width, reader.clientWidth)
+    const narrow = reader.clientWidth < width * 1.65
     const draw = edge * width * (narrow ? .32 : .48)
     const scale = narrow ? .7 : 1
-    reach = new DOMMatrix().translate(draw, -width * .05).scale(scale).multiply(origin).rotate(edge * 5)
+    const reach = new DOMMatrix().translate(draw, 0).scale(scale).multiply(origin)
     play(reader, [{ zIndex: -1 }, { zIndex: -1, offset: .38 }, { zIndex: 1, offset: .39 }])
     play(studio, [
       { transform: 'none', opacity: 1, easing: 'ease-in-out' },
-      { transform: `translateX(${-draw * 1.13}px) scale(${scale}) rotate(${-edge * 6}deg)`, opacity: 1, offset: .38 },
-      { transform: `translateX(${-draw * 1.55}px) scale(${scale}) rotate(${-edge * 8}deg)`, opacity: 0, offset: .67 },
+      { transform: `translateX(${-draw * 1.13}px) scale(${scale})`, opacity: 1, offset: .38 },
+      { transform: `translateX(${-draw * 1.55}px) scale(${scale})`, opacity: 0, offset: .67 },
       { opacity: 0 },
+    ])
+    play(print, [
+      { transform: origin.toString(), easing: lift },
+      { transform: reach.toString(), offset: .38, easing: land },
+      { transform: rest },
     ])
   } else {
-    // Remove loose pieces from the table as the reader picks them up. The
-    // attached pages lift clear of the pop-up before coming into full view.
-    if (view === 'vuquy' || view === 'envelope' || view === 'envBack') {
-      const source = studio.hasAttribute('data-packed') ? studio.querySelector('.paper-bundle') : piece
-      play(source, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
+    // Interpolate directly between the two planes. No extra roll or
+    // overshoot at either end, including when the animation runs in reverse.
+    const attached = view === 'bottom' || view === 'back'
+    const hide = node => play(node, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
+    if (attached) {
+      // The cutouts stand in front of the lower page. Keep them above it
+      // until the sheet clears the pop-up, including on a reverse turn.
+      hide(piece.querySelector('.lower-inside-face'))
+      hide(piece.querySelector('.lower-back-face'))
+      play(studio, [{ zIndex: 2 }, { zIndex: 2 }])
     } else {
-      const attached = piece.querySelector('.lower-inside-face > svg')
-      play(attached, [{ visibility: 'visible', offset: .09 }, { visibility: 'hidden', offset: .1 }, { visibility: 'hidden' }])
-      play(reader, [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1 }])
+      hide(studio.hasAttribute('data-packed') ? studio.querySelector('.paper-bundle') : piece)
     }
-    const dx = side * (narrow ? -.07 : .04)
-    const dy = view === 'bottom' || view === 'back' ? .08 : -.1
-    reach = new DOMMatrix().translate(dx * width, dy * width, distance * .06)
-      .multiply(origin).rotate(-12, side * 7, side * 5)
     play(studio, [
-      { opacity: 1, transform: 'none', offset: .09 },
-      { opacity: 0, transform: 'scale(.92) translateY(3%)', offset: .78 },
+      { opacity: 1, offset: attached ? 0 : .09 },
+      { opacity: 0, offset: attached ? .32 : .78 },
       { opacity: 0 },
     ])
+    play(print, [
+      { transform: origin.toString(), easing: 'cubic-bezier(.42,0,.24,1)' },
+      { transform: rest },
+    ])
   }
-  play(print, [
-    { transform: origin.toString(), easing: lift },
-    { transform: reach.toString(), offset: packed ? .38 : .25, easing: land },
-    { transform: `${rest} translate3d(0,-3px,5px) rotateX(-1deg) rotateZ(${-side * .7}deg)`, offset: .85, easing: 'ease-in-out' },
-    { transform: rest },
-  ])
 }
 
 const order = ['vuquy', 'bottom', 'front', 'back', 'envelope', 'envBack']
@@ -136,7 +133,7 @@ function exchangeSheets(outgoing, incoming, from, to, play) {
   }
   // Change the stacking order while the sheets are apart.
   play(incoming, [{ zIndex: 0 }, { zIndex: 0, offset: .49 }, { zIndex: 2, offset: .51 }, { zIndex: 2 }])
-  const narrow = incoming.clientWidth < newPage.offsetWidth * 1.65
+  const narrow = incoming.clientWidth < newPage.getBoundingClientRect().width * 1.65
   const fan = side => `${end} translate3d(${side * (narrow ? 38 : 54)}%, -2%, 20px) rotateX(12deg) rotateY(${side * 15}deg) rotateZ(${side * 8}deg) scale(${narrow ? .62 : .84})`
   const stack = side => `${end} translate3d(${side * 5}%, 3%, -65px) rotateZ(${side * 4}deg) scale(.88)`
   play(oldPage, [

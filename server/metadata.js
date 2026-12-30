@@ -5,7 +5,7 @@ function escape(value) {
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-export function withMetadata(html, data, siteUrl) {
+export function withMetadata(html, data, siteUrl, playlist) {
   const { couple, ceremony, date, envelopeDate, bride, groom, reception, party, invitation } = printDetails(data)
   const title = escape(`${couple} · ${ceremony.title}`)
   const description = escape(`Trân trọng kính mời bạn xem thiệp cưới 3D của ${bride.displayName} và ${groom.displayName}.`)
@@ -21,6 +21,7 @@ export function withMetadata(html, data, siteUrl) {
     ${row('p', [reception.hall, reception.address].filter(Boolean).join(' · '))}`
   return html.replace('<!--invitation-details-->', () => fallback).replace('<!--invitation-meta-->', () => `
     <title>${title}</title>
+    <meta name="invitation-audio" content="${escape(JSON.stringify({ ...data.audio, playlist }))}">
     <meta name="description" content="${description}">
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="Thiệp cưới hoa sen · ${envelopeDate.short}">

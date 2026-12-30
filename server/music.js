@@ -20,7 +20,7 @@ export function initializeMusic(db) {
   ) STRICT`)
 }
 
-function tracks(db) {
+export function tracks(db) {
   return [...db.exec('SELECT id, title, type, size FROM music_tracks ORDER BY position')]
 }
 

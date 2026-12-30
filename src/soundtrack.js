@@ -52,6 +52,8 @@ export function paperSounds(url) {
 export function soundtrack(player, paper, publish, trackUrl, lastTrack, random = Math.random) {
   let tracks = [], index = 0, failures = 0
   let wanted = false, waitingForGesture = false, disposed = false
+  let effects = 'alone'
+  const allowPaper = () => !disposed && (effects === 'always' || (effects === 'alone' && !wanted))
   function report(state) {
     publish({ title: tracks[index]?.title, state, canShuffle: tracks.length > 1 })
   }
@@ -63,7 +65,7 @@ export function soundtrack(player, paper, publish, trackUrl, lastTrack, random =
     if (disposed || !tracks.length) return
     waitingForGesture = false
     wanted = true
-    paper.stop()
+    if (!allowPaper()) paper.stop()
     const id = tracks[index].id
     if (player.dataset.track !== id) {
       player.dataset.track = id
@@ -75,62 +77,70 @@ export function soundtrack(player, paper, publish, trackUrl, lastTrack, random =
       // A new source aborts the old play request. Media errors advance via onerror.
       if (disposed || !wanted || player.dataset.track !== id || err.name === 'AbortError' || player.error) return
       waitingForGesture = err.name === 'NotAllowedError'
-      idle()
+      idle(waitingForGesture ? 'blocked' : 'ready')
     })
   }
   function next() {
     index = (index + 1) % tracks.length
     start()
   }
-  function playRandom(previous) {
+  function playRandom(previous, autoplay = true) {
     // Only the chosen song changes. The next song follows the admin's order.
     const choices = tracks.length > 1 ? tracks.filter(track => track.id !== previous) : tracks
     index = tracks.indexOf(choices[Math.floor(random() * choices.length)])
     failures = 0
-    start()
+    if (autoplay) start()
+    else idle()
   }
-  player.onplaying = () => {
-    if (!wanted) return player.pause()
-    failures = 0
-    paper.stop()
-    report('playing')
-  }
-  player.onpause = () => {
-    if (!player.ended && !player.error && player.paused && wanted) idle()
-  }
-  player.onended = () => { if (wanted) next() }
-  player.onerror = () => {
-    if (!wanted) return
-    if (++failures < tracks.length) next()
-    else {
-      wanted = false
-      delete player.dataset.track
-      report('error')
+  if (player) {
+    player.onplaying = () => {
+      if (!wanted) return player.pause()
+      failures = 0
+      if (!allowPaper()) paper.stop()
+      report('playing')
+    }
+    player.onpause = () => {
+      if (!player.ended && !player.error && player.paused && wanted) idle()
+    }
+    player.onended = () => { if (wanted) next() }
+    player.onerror = () => {
+      if (!wanted) return
+      if (++failures < tracks.length) next()
+      else {
+        wanted = false
+        delete player.dataset.track
+        report('error')
+      }
     }
   }
 
   function effect(name) {
-    if (!wanted && !disposed) paper.play(name)
+    if (allowPaper()) paper.play(name)
   }
   return {
-    setTracks(list) {
-      if (disposed) return
+    setEffects(mode) {
+      effects = mode
+      if (!allowPaper()) paper.stop()
+    },
+    setTracks(list, autoplay = true) {
+      if (disposed || !player) return
       tracks = list
+      waitingForGesture = false
       if (!tracks.length) return idle()
-      playRandom(lastTrack.get())
+      playRandom(lastTrack.get(), autoplay)
     },
     shuffle() {
       if (!disposed && tracks.length > 1) playRandom(tracks[index].id)
     },
     interact() {
       if (waitingForGesture) start()
-      if (!wanted) paper.prepare()
+      if (allowPaper()) paper.prepare()
     },
     toggle() {
       if (wanted) {
         idle('muted')
         player.pause()
-        paper.prepare()
+        if (allowPaper()) paper.prepare()
       } else {
         failures = 0
         start()
@@ -138,7 +148,7 @@ export function soundtrack(player, paper, publish, trackUrl, lastTrack, random =
     },
     effect,
     tick(phase, before, after) {
-      if (wanted) return
+      if (!allowPaper()) return
       for (const [at, sample] of cues[phase]) {
         if (before < at && after >= at) effect(sample)
       }
@@ -146,10 +156,12 @@ export function soundtrack(player, paper, publish, trackUrl, lastTrack, random =
     dispose() {
       disposed = true
       wanted = false
-      player.onplaying = player.onpause = player.onended = player.onerror = null
-      player.pause()
-      player.removeAttribute('src')
-      player.load()
+      if (player) {
+        player.onplaying = player.onpause = player.onended = player.onerror = null
+        player.pause()
+        player.removeAttribute('src')
+        player.load()
+      }
       paper.dispose()
     },
   }

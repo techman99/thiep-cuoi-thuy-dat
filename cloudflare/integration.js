@@ -69,7 +69,7 @@ test('Cloudflare serves the invitation, saves authenticated edits and protects n
   })
 
   const first = await request('/data/invitation.json')
-  const version = first.headers.get('etag')
+  let version = first.headers.get('etag')
   const data = await first.json()
   assert.equal(first.headers.get('cache-control'), 'no-store, no-transform')
   assert.ok(version)
@@ -91,14 +91,22 @@ test('Cloudflare serves the invitation, saves authenticated edits and protects n
   assert.ok(Math.abs(session.expiresAt - Date.now() - sessionDurationMs) < 10_000)
   assert.deepEqual(await (await request('/api/session', { headers: { Cookie: cookie } })).json(), session)
   await t.test('Only admins can manage music and guests can seek across SQLite chunks', () => checkMusic(request, cookie))
+  data.audio = { music: 'auto', effects: 'alone' }
+  const auto = await save(data, version, cookie)
+  assert.equal(auto.status, 200)
+  version = auto.headers.get('etag')
+  assert.match(await (await request('/')).text(), /&quot;playlist&quot;:\[\{&quot;id&quot;/)
+  assert.doesNotMatch(await (await request('/admin')).text(), /&quot;playlist&quot;/)
   assert.equal((await request('/data/invitation.json')).headers.get('etag'), version)
   assert.equal((await save({}, version, cookie)).status, 400)
 
   data.groom.name = 'Kiểm Thử'
+  data.audio = { music: 'off', effects: 'always' }
   const writes = await Promise.all([save(data, version, cookie), save(data, version, cookie)])
   assert.deepEqual(writes.map(r => r.status).sort(), [200, 412])
   assert.deepEqual(await (await request('/data/invitation.json')).json(), data)
   assert.match(await (await request('/')).text(), /Kiểm Thử/)
+  assert.doesNotMatch(await (await request('/')).text(), /&quot;playlist&quot;/)
   const updated = writes.find(r => r.ok).headers.get('etag')
   assert.notEqual(updated, version)
   const unchanged = await save(data, updated, cookie)

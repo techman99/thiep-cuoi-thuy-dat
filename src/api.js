@@ -1,4 +1,4 @@
-import { validate } from '../shared/content.js'
+import { cleanContent, validate } from '../shared/content.js'
 import { sessionDurationMs } from '../shared/session.js'
 
 export const base = import.meta.env.BASE_URL
@@ -25,7 +25,7 @@ async function request(path, options = {}) {
 function content({ body, version }) {
   const problem = validate(body)
   if (problem) throw new Error(problem.message)
-  return { data: body, version }
+  return { data: cleanContent(body), version }
 }
 
 export async function loadInvitation() {

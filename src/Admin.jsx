@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { cleanContent, fields, formatDate, nameStyles, printDetails, validate } from '../shared/content.js'
+import { audioOptions, cleanContent, fields, formatDate, nameStyles, printDetails, validate } from '../shared/content.js'
 import { base, login, logout, restoreSession, saveInvitation, staticMode } from './api.js'
 import { Guest, OpenButton } from './Guest.jsx'
 import { Loading, ViewerPage } from './Loading.jsx'
@@ -65,6 +65,10 @@ function KeyDialog({ onLogin, onClose, expired }) {
   )
 }
 
+const editorGroups = [
+  { id: 'content', label: 'Nội dung thiệp', icon: 'pen' },
+  { id: 'features', label: 'Chức năng', icon: 'controls' },
+]
 const sections = [
   { id: 'couple', label: 'Cô dâu & chú rể', icon: 'heart', view: 'vuquy' },
   { id: 'family', label: 'Thông tin hai gia đình', icon: 'family', view: 'vuquy' },
@@ -72,6 +76,7 @@ const sections = [
   { id: 'reception', label: 'Tiệc cưới', icon: 'party', view: 'bottom' },
   { id: 'invitation', label: 'Bao thiệp & lời mời', icon: 'envelope', view: 'envelope' },
   { id: 'thanks', label: 'Lời cảm ơn', icon: 'pen', view: 'back' },
+  { id: 'audio', label: 'Điều khiển chức năng', icon: 'controls', group: 'features' },
 ]
 const coupleKeys = ['surname', 'name', 'role']
 const familyKeys = ['father', 'mother', 'address']
@@ -131,7 +136,36 @@ function NameStyle({ group, person, change }) {
   )
 }
 
+const audioHints = {
+  music: {
+    auto: 'Phát khi khách vào trang. Nếu trình duyệt chặn, nhạc sẽ phát khi khách chạm vào trang.',
+    manual: 'Hiện thanh nhạc và chỉ phát khi khách bấm phát hoặc đổi bài.',
+    off: 'Ẩn thanh nhạc với khách. Các bài hát vẫn được giữ trong thư viện.',
+  },
+  effects: {
+    always: 'Phát tiếng giấy khi mở, gấp và chuyển mặt thiệp, kể cả khi đang nghe nhạc.',
+    alone: 'Chỉ phát tiếng giấy khi không có nhạc nền đang phát.',
+    off: 'Tắt tiếng giấy khi mở, gấp và chuyển mặt thiệp. Nhạc nền vẫn theo cài đặt ở trên.',
+  },
+}
+
+function AudioSettings({ audio, change }) {
+  return Object.entries(audioOptions).map(([key, options]) => (
+    <fieldset className="field" key={key} aria-describedby={`audio-${key}-hint`}>
+      <legend>{fields.audio[key].label}</legend>
+      <div className="audio-options">
+        {Object.entries(options).map(([value, label]) => (
+          <button type="button" key={value} aria-pressed={audio[key] === value}
+            onClick={() => change('audio', key, value)}>{label}</button>
+        ))}
+      </div>
+      <small id={`audio-${key}-hint`} aria-live="polite">{audioHints[key][audio[key]]}</small>
+    </fieldset>
+  ))
+}
+
 function SectionFields({ section, details, ...props }) {
+  if (section === 'audio') return <AudioSettings audio={props.draft.audio} change={props.change} />
   if (section === 'couple' || section === 'family') {
     const couple = section === 'couple'
     return ['bride', 'groom'].map((person, i) => (
@@ -214,7 +248,8 @@ function downloadJson(data) {
 function Editor({ initial, onExpire, onLeave }) {
   const [saved, setSaved] = useState(initial)
   const [draft, setDraft] = useState(initial.data)
-  const [expanded, setExpanded] = useState({ couple: true })
+  const [group, setGroup] = useState('content')
+  const [expanded, setExpanded] = useState({ couple: true, audio: true })
   const [selection, setSelection] = useState(null)
   const isMobile = useSyncExternalStore(watchMobile, () => mobile.matches)
   const [showPreview, setShowPreview] = useState(false)
@@ -257,7 +292,9 @@ function Editor({ initial, onExpire, onLeave }) {
     setSelection(null)
     setExpanded(current => ({ ...current, [id]: open }))
     if (!open) return
-    viewer.select(sections.find(item => item.id === id).view)
+    const { view, group = 'content' } = sections.find(item => item.id === id)
+    setGroup(group)
+    if (view) viewer.select(view)
     requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ block: 'start' }))
   }
 
@@ -355,29 +392,39 @@ function Editor({ initial, onExpire, onLeave }) {
               </EditingField.Provider>
             </div>
           )}
-          <div className="editor-scroll">
-            <div className="sidebar-title">
-              <h2>Nội dung thiệp</h2>
-              {import.meta.env.DEV && !staticMode && <button className="download" disabled={saving} onClick={() => save(true)}>
-                <Icon name="download" />Tải JSON
-              </button>}
-            </div>
-            {staticMode && <p className="pages-note">Bản GitHub Pages chỉ cho phép tải JSON. Để cập nhật thiệp cho khách, thay tệp data/invitation.json trong dự án rồi xuất bản lại.</p>}
-            <fieldset className="sections" disabled={saving}>
-              {!staticMode && <MusicLibrary onExpire={onExpire} visible={!showPreview} onToggle={() => setSelection(null)} />}
-              {sections.map(({ id, icon, label }) => (
-                <div key={id} className="section" id={`section-${id}`}>
-                  <button className="section-heading" aria-expanded={Boolean(expanded[id])}
-                    onClick={() => setSectionOpen(id, !expanded[id])}>
-                    <Icon name={icon} />{label}<Icon name="chevron" />
-                  </button>
-                  {expanded[id] && <div className="section-body">
-                    <SectionFields section={id} details={data} draft={draft} change={change} focus={focus} problem={problem} />
-                  </div>}
-                </div>
+          <div className="sidebar-title">
+            <div role="group" aria-label="Nhóm chỉnh sửa" className="editor-groups">
+              {editorGroups.map(({ id, label, icon }) => (
+                <button type="button" key={id} id={`group-${id}`} aria-controls={`editor-${id}`}
+                  aria-pressed={group === id} onClick={() => { setSelection(null); setGroup(id) }}>
+                  <Icon name={icon} />{label}
+                </button>
               ))}
-            </fieldset>
+            </div>
+            {import.meta.env.DEV && !staticMode && <button className="download" title="Tải JSON" aria-label="Tải JSON"
+              disabled={saving} onClick={() => save(true)}><Icon name="download" /><span>Tải JSON</span></button>}
           </div>
+          {editorGroups.map(({ id: groupId }) => (
+            <div key={groupId} className="editor-scroll" id={`editor-${groupId}`} role="region"
+              aria-labelledby={`group-${groupId}`} hidden={group !== groupId}>
+              {staticMode && <p className="pages-note">Bản GitHub Pages chỉ cho phép tải JSON. Để cập nhật thiệp cho khách, thay tệp data/invitation.json trong dự án rồi xuất bản lại.</p>}
+              <fieldset className="sections" disabled={saving}>
+                {sections.filter(item => (item.group ?? 'content') === groupId).map(({ id, icon, label }) => (
+                  <div key={id} className="section" id={`section-${id}`}>
+                    <button className="section-heading" aria-expanded={Boolean(expanded[id])}
+                      onClick={() => setSectionOpen(id, !expanded[id])}>
+                      <Icon name={icon} />{label}<Icon name="chevron" />
+                    </button>
+                    {expanded[id] && <div className="section-body">
+                      <SectionFields section={id} details={data} draft={draft} change={change} focus={focus} problem={problem} />
+                    </div>}
+                  </div>
+                ))}
+                {groupId === 'features' && !staticMode && <MusicLibrary onExpire={onExpire}
+                  visible={!showPreview && group === groupId} />}
+              </fieldset>
+            </div>
+          ))}
         </div>
         <div className="save-bar" inert={!isMobile && showPreview}>
           {problem && <div className="form-error" role="alert">{problem.message}</div>}

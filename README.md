@@ -56,6 +56,7 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 
 ## Chỉnh nội dung
 
+- Trong khung sửa bên phải, chọn **Nội dung thiệp** để chỉnh thông tin in trên thiệp hoặc **Chức năng** để cài âm thanh và quản lý thư viện nhạc. Bạn có thể chuyển nhóm mà vẫn giữ bản nháp và các mục đang mở.
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
 - Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại. Nút **Mở lại thiệp** gấp thiệp và thu vào bao trong khoảng 5 giây. Trong lúc gấp, nhấn **Gấp ngay** để đưa thiệp thẳng vào bao. Thiệp nằm yên trong bao cho tới khi khách nhấn **Mở thiệp**.
 - Chọn một mặt thiệp để rút tờ đó ra xem. Chọn **Thiệp 3D** để đặt tờ giấy về vị trí cũ. Nếu thiết bị bật chế độ giảm chuyển động, các thao tác mở, gấp và đổi mặt thiệp diễn ra ngay lập tức.
@@ -74,11 +75,17 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 
 ### Nhạc nền và âm thanh giấy
 
-Trong **Nhạc nền**, chọn một hoặc nhiều tệp MP3, M4A, OGG hoặc WAV, tối đa 16 MB mỗi bài và 24 bài. Có thể nghe thử, đổi tên, đổi thứ tự và xoá từng bài. Các thao tác này lưu ngay, độc lập với nút lưu nội dung thiệp. Ưu tiên MP3 để khách dễ nghe trên nhiều thiết bị. Chỉ tải lên nhạc có quyền chia sẻ công khai.
+Trong **Chức năng → Thư viện nhạc**, chọn một hoặc nhiều tệp MP3, M4A, OGG hoặc WAV, tối đa 16 MB mỗi bài và 24 bài. Có thể nghe thử, đổi tên, đổi thứ tự và xoá từng bài. Các thao tác này lưu ngay, độc lập với nút lưu nội dung thiệp. Ưu tiên MP3 để khách dễ nghe trên nhiều thiết bị. Chỉ tải lên nhạc có quyền chia sẻ công khai.
 
-Trang khách tải danh sách nhạc cùng lúc với nội dung thiệp và phát ngay một bài ngẫu nhiên. Nếu có nhiều bài, thiệp tránh chọn lại bài gần nhất trong cùng thẻ trình duyệt. Nếu trình duyệt chặn tự phát có tiếng, chạm vào trang để nghe bài đã chọn.
+Vào **Điều khiển chức năng**, chọn cách phát cho khách rồi bấm **Lưu thay đổi**. Chế độ nhạc nền và tiếng giấy được lưu trong `audio.music` và `audio.effects` của JSON, tương ứng với hai cột `audio_music` và `audio_effects` trong bảng `invitations`. Cloudflare chỉ đọc lựa chọn từ JSON khi thêm cột mới. Các lần triển khai sau giữ nguyên lựa chọn đã lưu trên trang quản trị.
 
-Thanh nhạc nằm ở góc dưới bên phải trên màn hình lớn và ngay dưới tiêu đề trên điện thoại. Bấm tên bài để tắt nhạc và nghe tiếng giấy, bấm lần nữa để nghe tiếp. Nút **Phát ngẫu nhiên bài khác** hiện khi có ít nhất hai bài và phát bài mới ngay cả khi nhạc đang tắt. Các bài tiếp theo phát theo thứ tự đã sắp xếp và lặp lại khi hết danh sách. Khi tải lại trang, thiệp chọn bài và bật nhạc lại.
+- **Tự phát** (`auto`) yêu cầu phát ngay khi vào trang. Cloudflare gửi sẵn mã và tên bài cùng trang thiệp. Nếu trình duyệt chặn phát có tiếng, lần chạm hoặc nhấn phím đầu tiên sẽ phát bài đã chọn.
+- **Khách tự bật** (`manual`) chỉ phát khi khách nhấn phát hoặc đổi bài.
+- **Tắt hẳn** (`off`) ẩn thanh nhạc và ngừng tải nhạc ở trang khách. Thư viện trong admin vẫn được giữ nguyên.
+
+**Âm thanh thao tác thiệp** áp dụng cho tiếng giấy khi mở, gấp và chuyển mặt thiệp. Chọn **Luôn bật** (`always`) để nghe cả khi phát nhạc, **Khi tắt nhạc** (`alone`) để nghe khi nhạc nền im lặng hoặc **Tắt** (`off`) để bỏ tiếng giấy.
+
+Thanh nhạc nằm ở góc dưới bên phải trên màn hình lớn và ngay dưới tiêu đề trên điện thoại. Bấm tên bài để tạm dừng hoặc nghe tiếp. Nút **Phát ngẫu nhiên bài khác** hiện khi có ít nhất hai bài. Mỗi lần tải trang, thiệp chọn ngẫu nhiên một bài, tránh lặp bài vừa phát trong cùng thẻ trình duyệt nếu có thể. Các bài tiếp theo phát theo thứ tự đã sắp xếp và lặp lại khi hết danh sách.
 
 Cloudflare lưu thứ tự và tên bài trong `music_tracks`, dữ liệu nhị phân trong `music_chunks` của cùng Durable Object. Máy chủ Node lưu riêng ở `data/.music.sqlite`. Các bài nhạc không nằm trong JSON hoặc Git. Cả hai máy chủ trả về danh sách qua `GET /api/music` và hỗ trợ yêu cầu từng đoạn âm thanh qua `GET /api/music/:id`. Chỉ phiên quản trị hợp lệ mới được thêm, sửa, xoá. Bản tĩnh không có kho nhạc.
 

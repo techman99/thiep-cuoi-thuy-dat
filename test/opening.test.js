@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { closingDuration, closingPose, craneAngle, duration, framing, lotusAngle, openingPose } from '../src/opening.js'
+import { closingDuration, closingPose, craneAngle, duration, framing, lotusAngle, openingPose, projectHinge } from '../src/opening.js'
+
+test('Software projection keeps the upright print visible behind the couple as the camera turns', () => {
+  for (const yaw of [0, 9, 75, -45]) {
+    const camera = { tilt: 53, yaw }
+    const closed = projectHinge(0, camera)
+    assert.equal(closed.transform, 'matrix(1,0,0,1,0,0)')
+    const { transform } = projectHinge(90, camera)
+    const [, , x, y] = transform.slice(7, -1).split(',').map(Number)
+    const r = yaw * Math.PI / 180
+    const t = camera.tilt * Math.PI / 180
+    assert.ok(Math.abs(x * Math.cos(r) - y * Math.sin(r)) < 1e-10)
+    assert.ok(Math.abs((x * Math.sin(r) + y * Math.cos(r)) * Math.cos(t) + Math.sin(t)) < 1e-10)
+    assert.ok(projectHinge(90, camera).zIndex < projectHinge(-90, camera).zIndex)
+  }
+})
 
 test('Folding eases the cover down, stacks the sheets and seals the pocket before the final turn', () => {
   assert.ok(closingDuration < duration)

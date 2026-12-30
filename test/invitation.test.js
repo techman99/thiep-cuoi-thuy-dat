@@ -109,6 +109,19 @@ test('Validation rejects invalid dates, times, non-text input, missing names and
   assert.ok(validate({}))
 })
 
+test('Old JSON gets the sound defaults and only known modes are accepted', () => {
+  const data = structuredClone(original)
+  delete data.audio
+  assert.equal(validate(data), null)
+  assert.deepEqual(cleanContent(data).audio, { music: 'auto', effects: 'alone' })
+  for (const audio of [null, [], true, { music: 'on' }, { effects: 1 }]) {
+    assert.equal(validate({ ...data, audio })?.section, 'audio')
+  }
+  data.audio = { music: 'off', effects: 'always', extra: true }
+  assert.equal(validate(data), null)
+  assert.deepEqual(cleanContent(data).audio, { music: 'off', effects: 'always' })
+})
+
 test('Only public fields are persisted and HTML metadata is escaped', () => {
   const data = structuredClone(original)
   data.groom.nameStyle = 'name'
@@ -121,6 +134,9 @@ test('Only public fields are persisted and HTML metadata is escaped', () => {
   const html = withMetadata('<!--invitation-meta-->', clean)
   assert.doesNotMatch(html, /<b>/)
   assert.match(html, /&lt;b&gt;&quot;Đạt&quot; &amp; Thủy&lt;\/b&gt;/)
+  const metadata = withMetadata('<!--invitation-meta-->', clean, null, [{ id: 'b', title: '"><img src=x>' }])
+  assert.doesNotMatch(metadata, /<img/)
+  assert.match(metadata, /&lt;img src=x&gt;/)
 })
 
 async function fixture(t) {

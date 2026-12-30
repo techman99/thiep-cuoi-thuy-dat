@@ -128,13 +128,57 @@ test('Blocked autoplay retries the same song on the first tap and never rerolls 
   player.play = async () => { throw new DOMException('Autoplay disabled', 'NotAllowedError') }
   music.setTracks(list)
   await Promise.resolve()
-  assert.deepEqual(state(), { title: 'Vũ điệu', state: 'ready', canShuffle: true })
+  assert.deepEqual(state(), { title: 'Vũ điệu', state: 'blocked', canShuffle: true })
   player.play = play
   music.interact()
   assert.deepEqual(state(), { title: 'Vũ điệu', state: 'playing', canShuffle: true })
   music.toggle()
   music.interact()
   assert.equal(state().state, 'muted')
+})
+
+test('Manual music does not load a track or react to ordinary invitation gestures', () => {
+  const { player, music, state, last } = fixture()
+  music.setTracks(list, false)
+  music.interact()
+  music.interact()
+  assert.equal(last(), null)
+  assert.equal(player.src, undefined)
+  assert.deepEqual(state(), { title: 'Sen', state: 'ready', canShuffle: true })
+  music.toggle()
+  assert.equal(player.src, '/a')
+  assert.equal(state().state, 'playing')
+})
+
+test('Paper effects can be disabled or played alongside music without restarting it', () => {
+  const { player, music, samples } = fixture()
+  music.setTracks(list)
+  player.currentTime = 18
+  music.setEffects('always')
+  music.effect('slide')
+  music.tick('opening', 0, 570)
+  assert.equal(player.currentTime, 18)
+  assert.equal(player.paused, false)
+  music.setEffects('off')
+  music.toggle()
+  music.interact()
+  music.effect('turn')
+  music.tick('closing', 0, 5000)
+  assert.deepEqual(samples, ['slide', 'turn'])
+})
+
+test('A page without the player can play paper sounds alone or remain silent', () => {
+  const calls = []
+  const paper = { prepare: () => calls.push('prepare'), play: name => calls.push(name), stop() {}, dispose() {} }
+  const music = soundtrack(null, paper, () => assert.fail('no player'))
+  music.setTracks(list)
+  music.interact()
+  music.effect('fold')
+  music.setEffects('off')
+  music.interact()
+  music.tick('opening', 0, 6000)
+  assert.deepEqual(calls, ['prepare', 'fold'])
+  music.dispose()
 })
 
 test('Unavailable tracks are skipped at most once each and can be retried', () => {

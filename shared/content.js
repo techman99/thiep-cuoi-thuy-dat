@@ -4,6 +4,11 @@ export const nameStyles = {
   family: 'Họ + tên',
 }
 
+export const audioOptions = {
+  music: { auto: 'Tự phát', manual: 'Khách tự bật', off: 'Tắt hẳn' },
+  effects: { always: 'Luôn bật', alone: 'Khi tắt nhạc', off: 'Tắt' },
+}
+
 // The editor and the write endpoint use the same limits as the printed panels.
 const person = {
   name: { label: 'Tên', max: 30, required: true },
@@ -47,9 +52,16 @@ export const fields = {
     message: { label: 'Lời cảm ơn', lines: 4, max: 320, hint: 'Dùng {coDau} và {chuRe} để chèn tên ngắn của cô dâu và chú rể.' },
     closing: { label: 'Lời kết', max: 36 },
   },
+  audio: {
+    music: { label: 'Nhạc nền', choices: Object.keys(audioOptions.music), default: 'auto' },
+    effects: { label: 'Âm thanh thao tác thiệp', choices: Object.keys(audioOptions.effects), default: 'alone' },
+  },
 }
 
 export function validate(data) {
+  if (data?.audio !== undefined && (!data.audio || typeof data.audio !== 'object' || Array.isArray(data.audio))) {
+    return { section: 'audio', key: 'music', message: 'Cài đặt âm thanh không hợp lệ.' }
+  }
   for (const [section, group] of Object.entries(fields)) {
     for (const [key, field] of Object.entries(group)) {
       const value = data?.[section]?.[key]
@@ -85,7 +97,7 @@ export function cleanContent(data) {
   return Object.fromEntries(Object.entries(fields).map(([group, definitions]) => [
     group,
     Object.fromEntries(Object.entries(definitions).map(([key, field]) => [
-      key, (data[group][key] ?? field.default).trim().normalize('NFC'),
+      key, (data[group]?.[key] ?? field.default).trim().normalize('NFC'),
     ])),
   ]))
 }

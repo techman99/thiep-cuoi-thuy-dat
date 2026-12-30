@@ -65,10 +65,39 @@ test('New invitations use the seed and reject invalid Data Studio edits', t => {
   for (const [column, value] of [
     ['groom_name', ' '], ['bride_name_style', 'unknown'], ['ceremony_date', '2027-02-29'],
     ['reception_time', '24:00'], ['invitation_guest', 'x'.repeat(66)], ['reception_address', null],
+    ['audio_music', 'yes'], ['audio_effects', 'no'],
   ]) {
     assert.throws(() => storage.sql.exec(`UPDATE invitations SET ${column} = ?`, value), /constraint failed/i)
   }
   assert.deepEqual(readInvitation(storage.sql), seed)
+})
+
+test('Adding sound preferences preserves the deployed row and later choices across restarts', t => {
+  const storage = database(t)
+  const { sql } = storage
+  initializeInvitations(storage, seed)
+  sql.exec('ALTER TABLE invitations DROP COLUMN audio_music')
+  sql.exec('ALTER TABLE invitations DROP COLUMN audio_effects')
+  sql.exec("UPDATE invitations SET invitation_guest = 'Khách đã lưu'")
+  initializeInvitations(storage, {})
+  const row = readInvitation(sql)
+  assert.equal(row.invitation.guest, 'Khách đã lưu')
+  assert.deepEqual(row.audio, { music: 'auto', effects: 'alone' })
+  row.audio = { music: 'manual', effects: 'off' }
+  updateInvitation(sql, row)
+  initializeInvitations(storage, seed)
+  assert.deepEqual(readInvitation(sql), row)
+})
+
+test('Only newly introduced audio settings inherit the deployment choices', t => {
+  const storage = database(t)
+  const { sql } = storage
+  initializeInvitations(storage, { ...seed, audio: { music: 'manual', effects: 'always' } })
+  sql.exec('ALTER TABLE invitations DROP COLUMN audio_effects')
+  const release = { ...seed, audio: { music: 'auto', effects: 'off' } }
+  initializeInvitations(storage, release)
+  initializeInvitations(storage, seed)
+  assert.deepEqual(readInvitation(sql).audio, { music: 'manual', effects: 'off' })
 })
 
 test('Invalid legacy data rolls back the migration instead of replacing it with the seed', t => {
