@@ -49,34 +49,44 @@ export function paperSounds(url) {
 
 // One player survives every sheet change. Pause instead of silencing the output
 // so unmuting resumes the same phrase, even on phones with fixed media volume.
-export function soundtrack(player, paper, publish, trackUrl, preference) {
+export function soundtrack(player, paper, publish, trackUrl, lastTrack, random = Math.random) {
   let tracks = [], index = 0, failures = 0
-  let wanted = false, started = false, disposed = false
-  let muted = preference.get()
+  let wanted = false, waitingForGesture = false, disposed = false
   function report(state) {
-    publish({ title: tracks[index]?.title, state })
+    publish({ title: tracks[index]?.title, state, canShuffle: tracks.length > 1 })
   }
-  function idle() {
+  function idle(state = 'ready') {
     wanted = false
-    report(muted ? 'muted' : 'ready')
+    report(state)
   }
   function start() {
-    if (disposed || !tracks.length || muted) return
+    if (disposed || !tracks.length) return
+    waitingForGesture = false
     wanted = true
     paper.stop()
     const id = tracks[index].id
     if (player.dataset.track !== id) {
       player.dataset.track = id
       player.src = trackUrl(id)
+      lastTrack.set(id)
     }
     report('loading')
     player.play().catch(err => {
       // A new source aborts the old play request. Media errors advance via onerror.
-      if (!disposed && wanted && player.dataset.track === id && err.name !== 'AbortError' && !player.error) idle()
+      if (disposed || !wanted || player.dataset.track !== id || err.name === 'AbortError' || player.error) return
+      waitingForGesture = err.name === 'NotAllowedError'
+      idle()
     })
   }
   function next() {
     index = (index + 1) % tracks.length
+    start()
+  }
+  function playRandom(previous) {
+    // Only the chosen song changes. The next song follows the admin's order.
+    const choices = tracks.length > 1 ? tracks.filter(track => track.id !== previous) : tracks
+    index = tracks.indexOf(choices[Math.floor(random() * choices.length)])
+    failures = 0
     start()
   }
   player.onplaying = () => {
@@ -106,22 +116,19 @@ export function soundtrack(player, paper, publish, trackUrl, preference) {
     setTracks(list) {
       if (disposed) return
       tracks = list
-      if (started && !muted && tracks.length) start()
-      else idle()
+      if (!tracks.length) return idle()
+      playRandom(lastTrack.get())
+    },
+    shuffle() {
+      if (!disposed && tracks.length > 1) playRandom(tracks[index].id)
     },
     interact() {
-      if (!started) {
-        started = true
-        start()
-      }
+      if (waitingForGesture) start()
       if (!wanted) paper.prepare()
     },
     toggle() {
-      started = true
-      muted = wanted
-      preference.set(muted)
-      if (muted) {
-        idle()
+      if (wanted) {
+        idle('muted')
         player.pause()
         paper.prepare()
       } else {

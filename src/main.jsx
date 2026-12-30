@@ -40,10 +40,11 @@ function App() {
     document.title = isAdmin ? 'Quản lý thiệp cưới' : `${couple} · ${ceremony.title}`
   }, [invitation])
 
-  if (!invitation) return <Loading error={error} />
+  // Mount the guest audio at once so the playlist and invitation load in parallel.
+  if (!invitation && (isAdmin || error)) return <Loading error={error} />
   return isAdmin
     ? <Suspense fallback={<Loading />}><Admin initial={invitation} /></Suspense>
-    : <Guest data={invitation.data} />
+    : <Guest data={invitation?.data} />
 }
 
 createRoot(document.getElementById('root')).render(<App />)

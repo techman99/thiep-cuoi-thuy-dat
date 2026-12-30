@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { cleanContent, fields, formatDate, nameStyles, printDetails, validate } from '../shared/content.js'
 import { base, login, logout, restoreSession, saveInvitation, staticMode } from './api.js'
-import { Guest } from './Guest.jsx'
+import { Guest, OpenButton } from './Guest.jsx'
 import { Loading, ViewerPage } from './Loading.jsx'
 import Icon, { Lotus } from './Icon.jsx'
 import MusicLibrary from './MusicLibrary.jsx'
@@ -181,7 +181,7 @@ function PreviewBar({ viewer, title }) {
 
   function scroll(direction) {
     const viewport = strip.current.parentElement
-    viewport.scrollBy({ left: direction * viewport.clientWidth, behavior: 'smooth' })
+    viewport.scrollBy({ left: direction * viewport.clientWidth })
   }
 
   return (
@@ -222,7 +222,7 @@ function Editor({ initial, onExpire, onLeave }) {
   const [problem, setProblem] = useState(null)
   const [saving, setSaving] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
-  const viewer = useViewer('vuquy', 'opening')
+  const viewer = useViewer('vuquy')
   const data = useMemo(() => printDetails(draft), [draft])
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved.data)
   const unsaved = dirty && !(staticMode && downloaded)
@@ -337,16 +337,19 @@ function Editor({ initial, onExpire, onLeave }) {
         <button aria-pressed={!showPreview} onClick={() => togglePreview(false)}><Icon name="pen" />Chỉnh sửa</button>
       </div>
       <div className={`workspace${showPreview ? ' showing-preview' : ''}`}>
-        <div className="preview">
+        <div className="preview" inert={isMobile && !showPreview}>
           <PreviewBar viewer={viewer} title={data.ceremony.title} />
           <EditingField.Provider value={!isMobile && selection?.active ? selection.field : null}>
             <Stage data={data} viewer={viewer} preview />
           </EditingField.Provider>
-          <Zoom viewer={viewer} />
+          <div className="preview-controls">
+            <OpenButton viewer={viewer} guide={false} />
+            <Zoom viewer={viewer} />
+          </div>
         </div>
-        <div className="sidebar" id="editor-sidebar">
+        <div className="sidebar" id="editor-sidebar" inert={showPreview}>
           {isMobile && selection && (
-            <div className="field-detail" data-active={selection.active} aria-hidden="true">
+            <div key={selection.view} className="field-detail" data-active={selection.active} aria-hidden="true">
               <EditingField.Provider value={selection.field}>
                 <Panel name={selection.view === 'studio' ? 'moon' : selection.view} data={data} detail />
               </EditingField.Provider>
@@ -376,7 +379,7 @@ function Editor({ initial, onExpire, onLeave }) {
             </fieldset>
           </div>
         </div>
-        <div className="save-bar">
+        <div className="save-bar" inert={!isMobile && showPreview}>
           {problem && <div className="form-error" role="alert">{problem.message}</div>}
           <span className={unsaved && !status ? 'modified' : ''} role="status">
             {status || (unsaved ? 'Chưa lưu' : 'Đã đồng bộ')}

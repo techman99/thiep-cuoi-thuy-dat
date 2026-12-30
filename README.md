@@ -57,11 +57,12 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chỉnh nội dung
 
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
-- Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại. Nút **Mở lại thiệp** gấp thiệp và thu vào bao trong khoảng 5 giây. Thiệp nằm yên trong bao cho tới khi khách nhấn **Mở thiệp**.
+- Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại. Nút **Mở lại thiệp** gấp thiệp và thu vào bao trong khoảng 5 giây. Trong lúc gấp, nhấn **Gấp ngay** để đưa thiệp thẳng vào bao. Thiệp nằm yên trong bao cho tới khi khách nhấn **Mở thiệp**.
 - Chọn một mặt thiệp để rút tờ đó ra xem. Chọn **Thiệp 3D** để đặt tờ giấy về vị trí cũ. Nếu thiết bị bật chế độ giảm chuyển động, các thao tác mở, gấp và đổi mặt thiệp diễn ra ngay lập tức.
 - Khi nhấn **Mở thiệp** hoặc **Mở lại thiệp**, góc nhìn tự về giữa và mức thu phóng trở về 100% trước khi thiệp chuyển động. Nếu đã ở góc nhìn chuẩn, thiệp mở hoặc gấp ngay.
 - Kéo để xoay ngay cả khi thiệp đang mở. Sau khi chọn vùng xem thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, nhấn **End** để mở ngay. Khi quay lại **Thiệp 3D** từ mặt thiệp khác, góc nhìn và tiến độ được giữ nguyên. Nút **Đặt lại góc nhìn** và phím **Home** đưa thiệp về giữa.
-- Khi chọn một ô nhập, bản xem trước tự mở mặt thiệp tương ứng và khoanh nhẹ phần đang sửa. Trên điện thoại, phần này hiện ngay phía trên biểu mẫu. Viền chỉ xuất hiện trong trang quản trị và đứng yên nếu thiết bị bật chế độ giảm chuyển động.
+- Trong trang quản trị, nút đỏ bên cạnh bộ thu phóng cho phép mở và gấp thiệp như trên trang khách. Khi ẩn hoặc hiện khung sửa, khung trượt từ cạnh phải và bản xem trước tự điều chỉnh kích thước.
+- Chọn thẻ, mở mục chỉnh sửa, đổi cách ghi tên hoặc chọn ô nhập đều dùng cùng hiệu ứng khi chuyển mặt thiệp. Phần đang sửa được khoanh nhẹ trên bản xem trước. Trên điện thoại, phần này hiện ngay phía trên biểu mẫu. Viền chỉ xuất hiện trong trang quản trị và đứng yên nếu thiết bị bật chế độ giảm chuyển động.
 - Nhập **Họ và tên đệm** cùng **Tên** để in họ tên đầy đủ trên tờ hôn lễ. Ví dụ, nhập `Nguyễn Thị` và `Thuỷ`. Với mỗi người, chọn **Tên đã nhập** (Thuỷ), **Đệm + tên** (Thị Thuỷ) hoặc **Họ + tên** (Nguyễn Thuỷ) để hiển thị trên tiêu đề, bao thiệp và thiệp 3D.
 - Lựa chọn được lưu trong `bride.nameStyle` và `groom.nameStyle` với các giá trị `name`, `middle` hoặc `family`. Tệp cũ mặc định dùng `name`. Tên ngắn trên bìa và chữ viết tắt vẫn lấy từ tiếng cuối của tên.
 - Trong **Tiệc cưới**, chọn **Ngày đãi tiệc** để tự điền ngày âm lịch Việt Nam, kể cả tháng nhuận. Bạn có thể sửa tay hoặc xóa ngày âm sau khi chọn ngày dương. Chọn ngày dương khác sẽ tính lại ngày âm. Bỏ trống cả hai ô ngày sẽ dùng ngày của hôn lễ.
@@ -75,7 +76,9 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 
 Trong **Nhạc nền**, chọn một hoặc nhiều tệp MP3, M4A, OGG hoặc WAV, tối đa 16 MB mỗi bài và 24 bài. Có thể nghe thử, đổi tên, đổi thứ tự và xoá từng bài. Các thao tác này lưu ngay, độc lập với nút lưu nội dung thiệp. Ưu tiên MP3 để khách dễ nghe trên nhiều thiết bị. Chỉ tải lên nhạc có quyền chia sẻ công khai.
 
-Khách bấm mở thiệp, chọn một mặt thiệp hoặc bấm vào tên bài để nghe nhạc. Khi hết danh sách, trình phát quay lại bài đầu. Bấm tên bài để tắt nhạc và nghe âm thanh giấy khi tương tác. Bấm lần nữa để tiếp tục từ chỗ đã dừng. Trình duyệt ghi nhớ lựa chọn tắt nhạc.
+Trang khách tải danh sách nhạc cùng lúc với nội dung thiệp và phát ngay một bài ngẫu nhiên. Nếu có nhiều bài, thiệp tránh chọn lại bài gần nhất trong cùng thẻ trình duyệt. Nếu trình duyệt chặn tự phát có tiếng, chạm vào trang để nghe bài đã chọn.
+
+Thanh nhạc nằm ở góc dưới bên phải trên màn hình lớn và ngay dưới tiêu đề trên điện thoại. Bấm tên bài để tắt nhạc và nghe tiếng giấy, bấm lần nữa để nghe tiếp. Nút **Phát ngẫu nhiên bài khác** hiện khi có ít nhất hai bài và phát bài mới ngay cả khi nhạc đang tắt. Các bài tiếp theo phát theo thứ tự đã sắp xếp và lặp lại khi hết danh sách. Khi tải lại trang, thiệp chọn bài và bật nhạc lại.
 
 Cloudflare lưu thứ tự và tên bài trong `music_tracks`, dữ liệu nhị phân trong `music_chunks` của cùng Durable Object. Máy chủ Node lưu riêng ở `data/.music.sqlite`. Các bài nhạc không nằm trong JSON hoặc Git. Cả hai máy chủ trả về danh sách qua `GET /api/music` và hỗ trợ yêu cầu từng đoạn âm thanh qua `GET /api/music/:id`. Chỉ phiên quản trị hợp lệ mới được thêm, sửa, xoá. Bản tĩnh không có kho nhạc.
 

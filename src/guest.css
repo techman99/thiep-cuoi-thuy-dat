@@ -155,26 +155,58 @@ header #share {
     transform: translateY(-50%)
 }
 
-.music-toggle {
+.guest-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0
+}
+
+.music-controls {
     position: absolute;
-    bottom: calc(100% + 13px);
-    left: max(clamp(12px, 3vw, 46px), env(safe-area-inset-left));
-    max-width: min(25vw, 280px);
+    display: flex;
+    align-items: center;
+    z-index: 1;
+    bottom: 13px;
+    right: max(clamp(12px, 3vw, 46px), env(safe-area-inset-right));
+    max-width: min(28vw, 320px);
     background: #fffcf3ed;
     box-shadow: 0 2px 8px #64492614;
     color: var(--wine);
     border: 1px solid var(--rule);
+    border-radius: 30px
+}
+.music-toggle {
+    min-width: 0;
     font-size: .875rem;
     padding: 7px 14px;
     gap: 9px
 }
-
+.music-toggle:has(+ .music-shuffle) { border-radius: 30px 0 0 30px; padding-right: 10px }
+.music-shuffle {
+    position: relative;
+    flex: none;
+    width: 40px;
+    padding: 0 2px 0 0;
+    border-radius: 0 30px 30px 0
+}
+.music-shuffle::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 16px;
+    width: 1px;
+    background: var(--rule)
+}
 .music-title { overflow: hidden; text-overflow: ellipsis }
 .music-toggle[data-state=muted] { color: #77604b }
-.music-toggle .icon { width: 17px; height: 17px }
+.music-controls .icon { width: 17px; height: 17px }
 .music-bars {
     display: flex;
     flex: none;
+    width: 17px;
+    justify-content: center;
     gap: 2px;
     height: 16px;
     align-items: center;
@@ -191,35 +223,35 @@ header #share {
     from { transform: scaleY(.25) }
     to { transform: scaleY(1) }
 }
-@media(max-width:960px) and (min-height:581px), (max-width:960px) and (orientation:portrait) {
-    .music-toggle {
-        position: relative;
-        bottom: auto;
-        left: auto;
-        max-width: 90%;
-        min-height: 34px;
-        font-size: .8rem;
+@media(max-width:960px) {
+    .music-controls {
+        position: static;
+        align-self: center;
+        flex: none;
+        max-width: calc(100% - 16px);
         background: transparent;
         box-shadow: none;
-        border: 0;
-        padding-block: 5px;
-        vertical-align: top
+        border: 0
     }
-    .music-toggle::before, .music-toggle::after {
+    .music-controls button { min-height: 34px }
+    .music-toggle { font-size: .8rem; padding: 5px 8px }
+    /* Let the gold rules shrink before truncating a long song title. */
+    .music-toggle { flex: none; max-width: 100% }
+    .music-toggle:has(+ .music-shuffle) { max-width: calc(100% - 40px) }
+    .music-controls::before, .music-controls::after {
         content: "";
-        flex: none;
         width: clamp(18px, 8vw, 42px);
         height: 1px;
         background: linear-gradient(to right, transparent, #c6a97c)
     }
-    .music-toggle::after { rotate: 180deg }
+    .music-controls::after { rotate: 180deg }
 }
 
-.stage-3d-wrap {
-    min-height: 0;
-    background: radial-gradient(ellipse at 50% 49%, #fffdf5 4%, #f5efe3 59%, #e5dac5);
-    isolation: isolate
+.guest-stage, .editor .stage-3d-wrap {
+    background: radial-gradient(ellipse at 50% 49%, #fffdf5 4%, #f5efe3 59%, #e5dac5)
 }
+.guest-stage .stage-3d-wrap { background: transparent }
+.stage-3d-wrap { min-height: 0; isolation: isolate }
 
 .viewport-3d, .reader {
     position: absolute;
@@ -235,30 +267,30 @@ header #share {
 }
 
 .print>svg, .sheet-reverse>svg {
-    width: 100%;
-    height: 100%;
-    display: block
+    width: calc(100% * var(--reader-scale));
+    height: calc(100% * var(--reader-scale));
+    display: block;
+    transform-origin: 0 0;
+    transform: scale(calc(1 / var(--reader-scale)));
+    will-change: transform
 }
 
 .print {
+    position: relative;
     flex: none;
     display: block;
+    transform-style: preserve-3d;
+    will-change: transform;
     box-shadow: 0 10px 25px #48362233, 0 1px 2px #52361129
 }
 
-/* Keep the two printed sides separate only while turning the paper. */
-.reader.moving .print {
-    position: relative;
-    transform-style: preserve-3d;
-    box-shadow: 0 1px #d6c4a4, 0 18px 36px #5334163d, 0 3px 6px #52361120
-}
-.moving .print>svg, .sheet-reverse {
-    backface-visibility: hidden;
-    transform: translateZ(.2px)
-}
+/* Keep the front on the exact reading plane, including the last moving frame. */
+.print>svg, .sheet-reverse { backface-visibility: hidden }
+.print>svg { position: relative; z-index: 1 }
 .sheet-reverse {
     position: absolute;
     inset: 0;
+    z-index: -1;
     transform: rotateY(180deg) translateZ(.2px);
     background: #fffdf7
 }
@@ -349,12 +381,12 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
         transition: transform .32s cubic-bezier(.22, .8, .22, 1), width .26s ease, height .26s ease
     }
 
-    :is(.view-tabs, .zoom, .mobile-toggle, .name-options) button, #replay, #share {
+    :is(.view-tabs, .zoom, .mobile-toggle, .name-options, .music-controls) button, #replay, #share {
         transition: color .2s ease, background-color .18s ease, border-color .2s ease,
                     box-shadow .2s ease, scale .15s ease
     }
 
-    :is(.view-tabs, .zoom, .mobile-toggle, .name-options) button:active, #replay:active, #share:active {
+    :is(.view-tabs, .zoom, .mobile-toggle, .name-options, .music-controls) button:active, #replay:active, #share:active {
         scale: .94
     }
 
@@ -596,7 +628,8 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
         height: 32px
     }
 
-    .music-toggle { padding: 5px 8px; min-height: 32px; gap: 6px; font-size: .78rem }
+    .music-controls button { min-height: 32px }
+    .music-toggle { padding: 5px 8px; gap: 6px; font-size: .78rem }
 
     .tools {
         inset: auto 10px calc(100% + 10px) auto;
@@ -615,6 +648,10 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
     }
 }
 
+@media(width > 960px) and (max-height:580px) {
+    .music-controls { bottom: 112px }
+}
+
 @media(max-width:960px) and (max-height:580px) and (orientation:landscape) {
     .tools {
         --tool-size: clamp(32px, 11.5dvh, 42px);
@@ -624,10 +661,10 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
         margin-block: auto
     }
 
-    #replay .action-label { display: none }
+    .tools #replay .action-label { display: none }
     .tools .zoom { flex-direction: column }
 
-    #replay, .tools #share, .tools .zoom button {
+    .tools #replay, .tools #share, .tools .zoom button {
         width: var(--tool-size);
         min-height: var(--tool-size);
         height: var(--tool-size);
@@ -636,7 +673,7 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
 }
 
 @media(prefers-reduced-motion:reduce) {
-    * {
+    *, *::before, *::after {
         transition: none !important
     }
 }

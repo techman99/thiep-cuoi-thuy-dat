@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { printDetails } from '../shared/content.js'
 import { base, musicList, trackUrl } from './api.js'
 import { paperSounds, soundtrack } from './soundtrack.js'
-import { ViewerPage } from './Loading.jsx'
+import { Loading, ViewerPage } from './Loading.jsx'
 import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { useViewer } from './useViewer.js'
 import Icon from './Icon.jsx'
@@ -13,7 +13,7 @@ const actions = {
   paused: ['Tiếp tục', 'play'],
   open: ['Mở lại thiệp', 'replay'],
   centering: ['Căn giữa…', 'reset'],
-  closing: ['Đang gấp…', 'envelope'],
+  closing: ['Gấp ngay', 'skip'],
   return: ['Xem thiệp 3D', 'eye'],
 }
 
@@ -26,16 +26,15 @@ function OpenGuide() {
   return visible && <span className="open-guide" role="status">Nhấn để mở thiệp</span>
 }
 
-export function OpenButton({ viewer }) {
+export function OpenButton({ viewer, guide = true }) {
   const { phase, model, printStatus } = viewer
   const action = viewer.camera?.centering ? 'centering' : !model && phase !== 'closed' ? 'return' : phase
   const [label, icon] = actions[action]
   const waiting = model && action === 'closed' && printStatus === 'ready'
-  const busy = action === 'closing' || action === 'centering'
   return (
-    <button id="replay" aria-label={label} disabled={busy} onClick={viewer.openInvitation}>
+    <button id="replay" aria-label={label} disabled={action === 'centering'} onClick={viewer.openInvitation}>
       <Icon name={icon} /><span className="action-label">{label}</span>
-      {waiting && <OpenGuide />}
+      {guide && waiting && <OpenGuide />}
     </button>
   )
 }
@@ -72,52 +71,72 @@ function Share() {
   </>
 }
 
-const preference = {
+const lastTrack = {
   get() {
-    try { return localStorage.getItem('invitation:muted') === 'yes' } catch { return false }
+    try { return sessionStorage.getItem('invitation:lastTrack') } catch { return null }
   },
-  set(muted) {
-    try { localStorage.setItem('invitation:muted', muted ? 'yes' : 'no') } catch { /* private browsing */ }
+  set(id) {
+    try { sessionStorage.setItem('invitation:lastTrack', id) } catch { /* private browsing */ }
   },
 }
 
-function Music({ sound }) {
-  const audio = useRef(null)
-  const [{ title, state }, setTrack] = useState({})
-  useEffect(() => {
-    const controller = soundtrack(audio.current, paperSounds(base + 'paper.wav'), setTrack, trackUrl, preference)
-    sound.current = controller
-    musicList().then(controller.setTracks).catch(() => controller.setTracks([]))
-    return () => {
-      controller.dispose()
-      sound.current = null
-    }
-  }, [sound])
+function Music({ sound, track: { title, state, canShuffle } }) {
+  if (!title) return null
   const playing = state === 'playing' || state === 'loading'
   const label = playing ? 'Tắt nhạc' : state === 'error' ? 'Thử phát lại' : 'Bật nhạc'
-  return <>
-    <audio ref={audio} preload="none" />
-    {title && <button className="music-toggle" type="button" data-state={state} title={label + ' · ' + title}
+  const icon = state === 'muted' ? 'mute' : state === 'error' ? 'replay' : state === 'ready' ? 'play' : 'music'
+  return <div className="music-controls" role="group" aria-label="Nhạc nền">
+    <button className="music-toggle" type="button" data-state={state} title={label + ' · ' + title}
       aria-label={label + ' · ' + title} onClick={() => sound.current?.toggle()}>
       {state === 'playing'
         ? <span className="music-bars" aria-hidden="true"><i /><i /><i /><i /></span>
-        : <Icon name={state === 'muted' ? 'mute' : state === 'error' ? 'replay' : 'music'} />}
-      <span className="music-title">{state === 'error' ? 'Thử phát lại' : title}</span>
+        : <Icon name={icon} />}
+      <span className="music-title" aria-live="polite">{state === 'error' ? 'Thử phát lại' : title}</span>
+    </button>
+    {canShuffle && <button className="music-shuffle" type="button" title="Phát ngẫu nhiên bài khác"
+      aria-label="Phát ngẫu nhiên bài khác" onClick={() => sound.current?.shuffle()}>
+      <Icon name="shuffle" />
     </button>}
-  </>
+  </div>
 }
 
 export function Guest({ data, silent = false }) {
-  const details = useMemo(() => printDetails(data), [data])
+  const audio = useRef(null)
   const sound = useRef(null)
+  const [track, setTrack] = useState({})
+  useEffect(() => {
+    if (silent) return
+    const controller = soundtrack(audio.current, paperSounds(base + 'paper.wav'), setTrack, trackUrl, lastTrack)
+    sound.current = controller
+    musicList().then(controller.setTracks).catch(() => controller.setTracks([]))
+    // A gesture may arrive during loading, or be a drag without a click.
+    function interact(event) {
+      if (!event.target.closest?.('.music-controls')) controller.interact()
+    }
+    document.addEventListener('pointerup', interact, true)
+    document.addEventListener('keydown', interact, true)
+    return () => {
+      document.removeEventListener('pointerup', interact, true)
+      document.removeEventListener('keydown', interact, true)
+      controller.dispose()
+      sound.current = null
+    }
+  }, [silent])
+  return <>
+    {!silent && <audio ref={audio} autoPlay preload="auto" />}
+    {data ? <Invitation data={data} sound={sound} track={track} /> : <Loading />}
+  </>
+}
+
+function Invitation({ data, sound, track }) {
+  const details = useMemo(() => printDetails(data), [data])
   const viewer = useViewer()
   const mobile = viewer.size.w > 0 && viewer.size.w <= 960
   const { bride, groom, ceremony, envelopeDate } = details
   function interact(event) {
-    const target = event.target.closest('#replay, [data-view], .stage-3d-wrap, .zoom button')
-    if (!target) return
+    if (event.target.closest('.music-controls')) return
     sound.current?.interact()
-    if (target.closest('.zoom') || target.dataset.view === viewer.view) sound.current?.effect('flick')
+    if (event.target.closest('.zoom button, [data-view][aria-pressed=true]')) sound.current?.effect('flick')
   }
   return (
     <ViewerPage className="guest" viewer={viewer} onClickCapture={interact}>
@@ -128,14 +147,16 @@ export function Guest({ data, silent = false }) {
         </div>
         {!mobile && <Share />}
       </header>
-      <Stage data={details} viewer={{ ...viewer, sound }} mobile={mobile} />
+      <div className="guest-stage">
+        <Music sound={sound} track={track} />
+        <Stage data={details} viewer={{ ...viewer, sound }} mobile={mobile} />
+      </div>
       <footer>
         <div className="tools">
           <OpenButton viewer={viewer} />
           <Zoom viewer={viewer} />
           {mobile && <Share />}
         </div>
-        {!silent && <Music sound={sound} />}
         <nav className="view-tabs" aria-label="Các mặt thiệp">
           <ViewButtons viewer={viewer} title={ceremony.title} />
         </nav>

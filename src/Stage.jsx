@@ -51,7 +51,7 @@ export function ViewButtons({ viewer, title, preview = false }) {
 
   return Object.entries(viewLabels(title, preview)).map(([id, label]) => (
     <button key={id} type="button" data-view={id} aria-pressed={viewer.view === id}
-      ref={viewer.view === id ? active : null} onClick={() => viewer.select(id, true)}>{label}</button>
+      ref={viewer.view === id ? active : null} onClick={() => viewer.select(id)}>{label}</button>
   ))
 }
 
@@ -226,11 +226,13 @@ function Reader({ data, viewer, controls, mobile, leaving, other, setFold }) {
   const margin = mobile ? 12 : 16
   const fit = Math.max(0, Math.min((w - controls.side - margin * 2) / pw, (h - controls.bottom - 28) / ph))
   const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${zoom})`
-  // Reuse the layer during movement, then let the SVG repaint at the final zoom.
-  const willChange = renderZoom ? 'transform' : undefined
+  // Rasterize the SVG at reading resolution even when it starts far away.
+  // Cap the longest edge on dense displays and keep the layer through landing.
+  const maxScale = Math.max(1, 4096 / (ph * fit * (globalThis.devicePixelRatio || 1)))
+  const printScale = Math.min(maxScale, Math.max(2, Math.ceil(renderZoom ?? zoom)))
   return (
     <div id={leaving ? undefined : 'reader'} {...artwork} className="reader">
-      <div className="print" style={{ width: pw * fit, height: ph * fit, transform, willChange }}>
+      <div className="print" style={{ width: pw * fit, height: ph * fit, transform, '--reader-scale': printScale }}>
         <Panel name={view} data={data} />
         {turning &&
           <div className="sheet-reverse" aria-hidden="true">
@@ -249,7 +251,7 @@ export function Stage({ data, viewer, preview = false, mobile = false }) {
   return (
     <div className="stage-3d-wrap" id="stage-3d-wrap" tabIndex="0" role="region"
       aria-label={viewer.model
-        ? 'Thiệp cưới 3D. Kéo để xoay, chụm hai ngón để thu phóng. Trong lúc mở thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, End để mở ngay.'
+        ? 'Thiệp cưới 3D. Kéo để xoay, chụm hai ngón để thu phóng. Trong lúc mở thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục. Nhấn End để mở hoặc gấp ngay.'
         : 'Thiệp cưới. Kéo hoặc dùng phím mũi tên để di chuyển, chụm hai ngón để thu phóng.'}
       {...viewer.handlers}>
       {scenes.map(scene => {

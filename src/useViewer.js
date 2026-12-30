@@ -27,11 +27,11 @@ function gap(pointers) {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-export function useViewer(start = 'studio', initialPhase = 'closed') {
+export function useViewer(start = 'studio') {
   const [view, setView] = useState(start)
   const [previous, setPrevious] = useState(null)
   // Keep the paper's progress and the user's viewpoint across face changes.
-  const [phase, setPhase] = useState(initialPhase)
+  const [phase, setPhase] = useState('closed')
   const elapsed = useRef(0)
   const studioCamera = useRef(initial)
   const [camera, setCamera] = useState(initial)
@@ -97,17 +97,21 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     moveTo(initial, resetDuration)
   }
 
-  function select(next, animate = false, targetCamera) {
-    if (next === view) return reset()
+  function select(next, targetCamera) {
+    // Expanding a section and focusing a field can request the same face
+    // twice. Let the first transition finish before allowing a camera reset.
+    if (next === view) {
+      if (!previous) reset()
+      return
+    }
     const positionBeforeSelection = position.current
     if (model) studioCamera.current = positionBeforeSelection
     fingers.current.clear()
-    const reversing = animate && previous?.view === next && (model || next === 'studio')
+    const reversing = previous?.view === next && (model || next === 'studio')
     const destination = reversing ? previous.camera : next === 'studio' ? studioCamera.current : initial
     moveTo(targetCamera ?? destination)
     // Keep the actual paper on screen until the new print is ready to lift.
-    // Programmatic jumps to a field in the editor still take effect immediately.
-    if (animate && !reducedMotion() && printStatus === 'ready' && size.w && size.h) {
+    if (!reducedMotion() && printStatus === 'ready' && size.w && size.h) {
       // A second tap can put the paper back before it reaches the reader.
       // If the print is still decoding, the original is already in place.
       const progress = reversing
@@ -124,7 +128,7 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
       // Returning the sheet already animates from its current zoom. Land at
       // the standard view before opening, even if the saved studio was zoomed.
       const opening = phase === 'closed'
-      select('studio', true, opening ? initial : undefined)
+      select('studio', opening ? initial : undefined)
       if (opening) {
         elapsed.current = 0
         setPhase('opening')
@@ -134,7 +138,7 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     setPrevious(null)
     if (phase === 'opening') return setPhase('open')
     if (phase === 'paused') return setPhase('opening')
-    if (phase === 'closing') return
+    if (phase === 'closing') return setPhase('closed')
     const closing = phase === 'open'
     fingers.current.clear()
     moveTo(initial, resetDuration, () => {

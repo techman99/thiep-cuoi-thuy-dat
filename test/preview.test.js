@@ -172,6 +172,14 @@ test('The guest starts on the folded 3D card and uses the envelope date for the 
   }
 })
 
+test('Only the guest player mounts during loading, before the invitation has arrived', () => {
+  const loading = renderToStaticMarkup(createElement(Guest))
+  assert.match(loading, /<audio[^>]*autoPlay=""[^>]*preload="auto"/i)
+  assert.doesNotMatch(loading, /stage-3d-wrap/)
+  const admin = renderToStaticMarkup(createElement(Guest, { data: draft, silent: true }))
+  assert.doesNotMatch(admin, /<audio|music-controls/)
+})
+
 test('Only an open 3D view offers replay, and returning to it renders the unfolded card', () => {
   function action(phase, model) {
     const viewer = { phase, model, printStatus: 'ready' }
@@ -183,9 +191,11 @@ test('Only an open 3D view offers replay, and returning to it renders the unfold
   assert.equal(action('opening', true), 'Mở ngay')
   assert.equal(action('paused', true), 'Tiếp tục')
   assert.equal(action('open', true), 'Mở lại thiệp')
-  assert.equal(action('closing', true), 'Đang gấp…')
-  const closing = renderToStaticMarkup(createElement(OpenButton, { viewer: { phase: 'closing', model: true } }))
-  assert.match(closing, /<button [^>]*disabled/)
+  assert.equal(action('closing', true), 'Gấp ngay')
+  for (const phase of ['opening', 'closing']) {
+    const button = renderToStaticMarkup(createElement(OpenButton, { viewer: { phase, model: true } }))
+    assert.doesNotMatch(button, /disabled/)
+  }
   for (const phase of ['opening', 'paused', 'open', 'closing']) assert.equal(action(phase, false), 'Xem thiệp 3D')
   const open = render('studio', null, details, {}, 'open')
   assert.match(open, /class="upper-flap-3d"[^>]*rotateX\(90deg\)/)

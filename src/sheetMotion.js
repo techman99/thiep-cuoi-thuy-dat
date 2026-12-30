@@ -29,8 +29,8 @@ const lift = 'cubic-bezier(.36,0,.66,.52)'
 const land = 'cubic-bezier(.3,.47,.26,1)'
 export const reverseFace = { back: 'bottom', bottom: 'back', envelope: 'envBack', envBack: 'envelope' }
 
-// Leave the cover on its hinge. After the fold, align the *entire card* with
-// the reader. The flat print stays hidden until both faces coincide exactly.
+// After the hinge closes, the print and cover follow the same camera path.
+// Hand over while the card is still lifting, before it reaches reading size.
 function focusCover(studio, reader, play, foldEnd) {
   const print = reader.querySelector('.print')
   const table = studio.querySelector('.turntable-3d')
@@ -38,14 +38,24 @@ function focusCover(studio, reader, play, foldEnd) {
   const base = matrix(studio.querySelector('.paper-bundle')).multiply(matrix(card))
   const face = matrix(card.querySelector('.upper-front-cover'))
   const folded = base.translate(0, 0, 4.9).multiply(face)
-  const target = matrix(print).scale(parseFloat(print.style.width) / card.offsetWidth)
-    .multiply(folded.inverse())
+  const paper = folded.scale(card.offsetWidth / parseFloat(print.style.width))
+  const target = matrix(print).multiply(paper.inverse())
   const start = matrix(table).toString()
-  play(print, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
-  play(table, [
+  const path = [
     { transform: start },
     { transform: start, offset: foldEnd * .68, easing: 'cubic-bezier(.37,0,.2,1)' },
     { transform: target.toString() },
+  ]
+  reader.style.perspective = studio.style.perspective
+  play(print, path.map(frame => ({ ...frame, transform: frame.transform + ' ' + paper })))
+  play(table, path)
+  play(reader, [
+    { opacity: 0 }, { opacity: 0, offset: foldEnd + .025 },
+    { opacity: 1, offset: foldEnd + .12 }, { opacity: 1 },
+  ])
+  play(studio, [
+    { opacity: 1 }, { opacity: 1, offset: foldEnd + .1 },
+    { opacity: 0, offset: foldEnd + .2 }, { opacity: 0 },
   ])
   // Fading the envelope container would flatten its 3D layers and cull the
   // front face before the card even begins to close.
@@ -174,6 +184,7 @@ export function moveSheet(outgoing, incoming, { view: from, progress }, to, fini
   }
   // Drive the real cranes, struts and lotus from the same clock as the camera,
   // including when the user reverses the motion by tapping the previous tab.
+  const reverse = sheet.querySelector('.sheet-reverse')
   let frame
   if (foldTime) {
     function syncHinge() {
@@ -182,16 +193,23 @@ export function moveSheet(outgoing, incoming, { view: from, progress }, to, fini
       frame = requestAnimationFrame(syncHinge)
     }
     syncHinge()
+  } else if (reverse) {
+    // Some WebKit compositors flatten the two SVG layers. Keep the visible
+    // side on top even when the turn starts from a tilted or rotated camera.
+    function syncSide() {
+      reverse.style.zIndex = matrix(reverse.parentElement).m33 < 0 ? '2' : ''
+      frame = requestAnimationFrame(syncSide)
+    }
+    syncSide()
   }
   animations[0].onfinish = finish
   media.addEventListener?.('change', finish)
   return () => {
     media.removeEventListener?.('change', finish)
     animations[0].onfinish = null
-    if (foldTime) {
-      cancelAnimationFrame(frame)
-      setFold(0)
-    }
+    if (frame != null) cancelAnimationFrame(frame)
+    if (foldTime) setFold(0)
+    if (reverse) reverse.style.zIndex = ''
     for (const animation of animations) animation.cancel()
     for (const reader of readers) {
       reader.classList.remove('moving')
