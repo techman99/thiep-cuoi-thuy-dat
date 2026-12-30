@@ -338,40 +338,10 @@ function Editor({ initial, onExpire, onLeave }) {
       <div className={`workspace${showPreview ? ' showing-preview' : ''}`}>
         <div className="preview">
           <PreviewBar viewer={viewer} title={data.ceremony.title} />
-          <EditingField.Provider value={!isMobile && selection?.active && viewer.unboxPhase === 'open' ? selection.field : null}>
+          <EditingField.Provider value={!isMobile && selection?.active ? selection.field : null}>
             <Stage data={data} viewer={viewer} preview />
           </EditingField.Provider>
-          <div className="preview-tools">
-            {viewer.unboxPhase === 'open' ? (
-              <>
-                <button
-                  type="button"
-                  className="preview-unbox-btn"
-                  onClick={() => { setSelection(null); viewer.replayUnbox() }}
-                  title="Thử trải nghiệm mở phong bì như khách mời"
-                >
-                  <Icon name="envelope" /><span>Thử mở phong bì</span>
-                </button>
-                <Zoom viewer={viewer} />
-              </>
-            ) : (
-              <>
-                <button type="button" className="preview-unbox-cta" onClick={viewer.advanceUnbox}>
-                  <Icon name={viewer.unboxPhase === 'front' ? 'flip' : viewer.unboxPhase === 'sealed' ? 'sparkles' : 'pullUp'} />
-                  <span>
-                    {viewer.unboxPhase === 'front'
-                      ? 'Lật phong bì'
-                      : viewer.unboxPhase === 'sealed'
-                        ? 'Mở dấu sáp'
-                        : 'Rút bộ thiệp'}
-                  </span>
-                </button>
-                <button type="button" className="preview-unbox-btn" onClick={() => viewer.skipUnbox('studio')}>
-                  <span>Mở hết</span>
-                </button>
-              </>
-            )}
-          </div>
+          <Zoom viewer={viewer} />
         </div>
         <div className="sidebar" id="editor-sidebar">
           {isMobile && selection && (
