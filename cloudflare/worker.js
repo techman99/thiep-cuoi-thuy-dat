@@ -5,6 +5,7 @@ import seed from '../data/invitation.json'
 import { cleanContent, validate } from '../shared/content.js'
 import { sessionDurationMs } from '../shared/session.js'
 import { withMetadata } from '../server/metadata.js'
+import { initializeMusic, musicRequest } from '../server/music.js'
 import { initializeInvitations, invitationId, readInvitation, updateInvitation } from './invitations.js'
 
 const pages = new Set(['/', '/index.html', '/admin', '/admin/', '/admin/index.html'])
@@ -53,6 +54,11 @@ export class Invitation extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS attempts (ip TEXT PRIMARY KEY, count INTEGER, expires INTEGER NOT NULL)')
     initializeInvitations(ctx.storage, seed)
+    this.music = {
+      exec: (query, ...args) => this.sql.exec(query, ...args),
+      transactionSync: callback => ctx.storage.transactionSync(callback),
+    }
+    initializeMusic(this.music)
   }
 
   current() {
@@ -101,6 +107,10 @@ export class Invitation extends DurableObject {
     const { pathname, origin } = new URL(request.url)
     const source = request.headers.get('Origin')
     if (method !== 'GET' && source && source !== origin) return error(403, 'Nguồn yêu cầu không hợp lệ.')
+    if (pathname === '/api/music' || pathname.startsWith('/api/music/')) {
+      const write = method !== 'GET' && method !== 'HEAD'
+      return musicRequest(this.music, request, write && this.getSession(request))
+    }
     if (pathname === '/api/session') {
       if (method === 'POST') return this.login(request, (await readJson(request))?.key)
       const session = this.getSession(request)
@@ -118,7 +128,7 @@ export class Invitation extends DurableObject {
       // Never yield between checking the previous version and writing the replacement.
       const current = this.current()
       if (request.headers.get('If-Match') !== current.etag) {
-        return error(412, 'Thiệp đã được sửa ở nơi khác. Hãy tải bản nháp JSON trước khi tải lại trang.')
+        return error(412, 'Thiệp đã được sửa ở nơi khác. Hãy sao chép phần bạn vừa sửa trước khi tải lại trang.')
       }
       const saved = record(body)
       if (saved.etag !== current.etag) updateInvitation(this.sql, saved.data)

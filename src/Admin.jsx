@@ -4,6 +4,7 @@ import { base, login, logout, restoreSession, saveInvitation, staticMode } from 
 import { Guest } from './Guest.jsx'
 import { Loading, ViewerPage } from './Loading.jsx'
 import Icon, { Lotus } from './Icon.jsx'
+import MusicLibrary from './MusicLibrary.jsx'
 import { Panel } from './Panel.jsx'
 import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { EditingField, fieldView } from './fieldPreview.js'
@@ -354,12 +355,13 @@ function Editor({ initial, onExpire, onLeave }) {
           <div className="editor-scroll">
             <div className="sidebar-title">
               <h2>Nội dung thiệp</h2>
-              {!staticMode && <button className="download" disabled={saving} onClick={() => save(true)}>
+              {import.meta.env.DEV && !staticMode && <button className="download" disabled={saving} onClick={() => save(true)}>
                 <Icon name="download" />Tải JSON
               </button>}
             </div>
             {staticMode && <p className="pages-note">Bản GitHub Pages chỉ cho phép tải JSON. Để cập nhật thiệp cho khách, thay tệp data/invitation.json trong dự án rồi xuất bản lại.</p>}
             <fieldset className="sections" disabled={saving}>
+              {!staticMode && <MusicLibrary onExpire={onExpire} visible={!showPreview} onToggle={() => setSelection(null)} />}
               {sections.map(({ id, icon, label }) => (
                 <div key={id} className="section" id={`section-${id}`}>
                   <button className="section-heading" aria-expanded={Boolean(expanded[id])}
@@ -440,7 +442,7 @@ export default function Admin({ initial }) {
   if (session === undefined || leaving) return <Loading label="Đang kiểm tra phiên…" />
   return <>
     {session === null
-      ? <Guest data={initial.data} />
+      ? <Guest data={initial.data} silent />
       : <Editor initial={initial} onExpire={() => setSession({ expired: true })} onLeave={leave} />}
     {!session?.expiresAt && <KeyDialog onLogin={setSession} onClose={() => leave(session?.expired)} expired={session?.expired} />}
   </>

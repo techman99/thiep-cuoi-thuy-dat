@@ -155,6 +155,66 @@ header #share {
     transform: translateY(-50%)
 }
 
+.music-toggle {
+    position: absolute;
+    bottom: calc(100% + 13px);
+    left: max(clamp(12px, 3vw, 46px), env(safe-area-inset-left));
+    max-width: min(25vw, 280px);
+    background: #fffcf3ed;
+    box-shadow: 0 2px 8px #64492614;
+    color: var(--wine);
+    border: 1px solid var(--rule);
+    font-size: .875rem;
+    padding: 7px 14px;
+    gap: 9px
+}
+
+.music-title { overflow: hidden; text-overflow: ellipsis }
+.music-toggle[data-state=muted] { color: #77604b }
+.music-toggle .icon { width: 17px; height: 17px }
+.music-bars {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    height: 16px;
+    align-items: center;
+    padding-inline: 1px
+}
+.music-bars i { border-radius: 2px; background: currentColor; width: 2px; height: 12px }
+.music-bars i:nth-child(2) { height: 16px; animation-delay: -.33s }
+.music-bars i:nth-child(3) { height: 10px; animation-delay: -.1s }
+.music-bars i:last-child { height: 14px; animation-delay: -.5s }
+@media (prefers-reduced-motion: no-preference) {
+    .music-bars i { animation: sound-level .65s ease-in-out infinite alternate }
+}
+@keyframes sound-level {
+    from { transform: scaleY(.25) }
+    to { transform: scaleY(1) }
+}
+@media(max-width:960px) and (min-height:581px), (max-width:960px) and (orientation:portrait) {
+    .music-toggle {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        max-width: 90%;
+        min-height: 34px;
+        font-size: .8rem;
+        background: transparent;
+        box-shadow: none;
+        border: 0;
+        padding-block: 5px;
+        vertical-align: top
+    }
+    .music-toggle::before, .music-toggle::after {
+        content: "";
+        flex: none;
+        width: clamp(18px, 8vw, 42px);
+        height: 1px;
+        background: linear-gradient(to right, transparent, #c6a97c)
+    }
+    .music-toggle::after { rotate: 180deg }
+}
+
 .stage-3d-wrap {
     min-height: 0;
     background: radial-gradient(ellipse at 50% 49%, #fffdf5 4%, #f5efe3 59%, #e5dac5);
@@ -535,6 +595,8 @@ nav button[aria-pressed="true"] + button::before { opacity: 0 }
         min-height: 32px;
         height: 32px
     }
+
+    .music-toggle { padding: 5px 8px; min-height: 32px; gap: 6px; font-size: .78rem }
 
     .tools {
         inset: auto 10px calc(100% + 10px) auto;

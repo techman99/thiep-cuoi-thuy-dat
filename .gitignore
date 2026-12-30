@@ -10,3 +10,4 @@ dist-pages/
 .dev.vars*
 data/*.tmp
 data/.admin-sessions.json
+data/.music.sqlite*

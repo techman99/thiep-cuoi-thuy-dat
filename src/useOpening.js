@@ -4,7 +4,7 @@ import { closingDuration, closingPose, duration, openingPose } from './opening.j
 // Only the paper re-renders on each frame. The viewer keeps the elapsed time
 // so switching to a flat face suspends the clock without rewinding the paper.
 export function useOpening(viewer, pending, editing, portrait) {
-  const { phase, setPhase, elapsed, printStatus, size } = viewer
+  const { phase, setPhase, elapsed, printStatus, size, sound } = viewer
   const ready = !pending && printStatus === 'ready' && size.w > 0 && size.h > 0
   const [time, setTime] = useState(0)
   useLayoutEffect(() => {
@@ -28,6 +28,7 @@ export function useOpening(viewer, pending, editing, portrait) {
     function tick(now) {
       const delta = Math.min(80, now - (previous ?? now))
       previous = now
+      sound?.current?.tick(phase, elapsed.current, elapsed.current + delta)
       elapsed.current = Math.min(end, elapsed.current + delta)
       if (elapsed.current === end) finish()
       else {
@@ -41,7 +42,7 @@ export function useOpening(viewer, pending, editing, portrait) {
       cancelAnimationFrame(frame)
       media.removeEventListener?.('change', finish)
     }
-  }, [phase, setPhase, elapsed, ready, editing])
+  }, [phase, setPhase, elapsed, ready, editing, sound])
 
   if (phase === 'open' || editing) return openingPose(duration, portrait)
   if (phase === 'closing') return closingPose(time, portrait)

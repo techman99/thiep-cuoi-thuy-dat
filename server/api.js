@@ -6,6 +6,7 @@ import express from 'express'
 import { cleanContent, validate } from '../shared/content.js'
 import { sessionDurationMs } from '../shared/session.js'
 import { defaultKey, keyVerifier } from './key.js'
+import { localMusic } from './localMusic.js'
 
 export const contentFile = fileURLToPath(new URL('../data/invitation.json', import.meta.url))
 const loginWindow = 60_000
@@ -75,6 +76,7 @@ export function createApi({ file = contentFile, key = process.env.ADMIN_KEY } = 
   }
 
   router.get('/data/invitation.json', (req, res) => sendContent(res))
+  router.use('/api/music', localMusic(join(dirname(file), '.music.sqlite'), currentSession))
 
   router.get('/api/session', (req, res) => {
     res.json({ expiresAt: currentSession(req)?.expiresAt ?? null })
@@ -132,7 +134,7 @@ export function createApi({ file = contentFile, key = process.env.ADMIN_KEY } = 
     if (error) return res.status(400).json({ error: error.message })
     // No asynchronous gap between the version check and the replacement.
     if (req.get('if-match') !== readContent(file).etag) {
-      return res.status(412).json({ error: 'Thiệp đã được sửa ở nơi khác. Hãy tải bản nháp JSON trước khi tải lại trang.' })
+      return res.status(412).json({ error: 'Thiệp đã được sửa ở nơi khác. Hãy sao chép phần bạn vừa sửa trước khi tải lại trang.' })
     }
     writeJson(file, cleanContent(req.body))
     sendContent(res)

@@ -1,0 +1,149 @@
+// Start positions and lengths of the five separate gestures in paper.wav.
+const samples = {
+  flick: [0, .34], turn: [.34, .762], slide: [1.102, .95],
+  fold: [2.052, .93], close: [2.982, .62],
+}
+const cues = {
+  opening: [[540, 'turn'], [1540, 'flick'], [2190, 'slide'], [3650, 'fold'], [4780, 'turn']],
+  closing: [[260, 'fold'], [1430, 'turn'], [2610, 'slide'], [3510, 'close'], [4110, 'turn']],
+}
+
+export function paperSounds(url) {
+  let context, loading, active, revision = 0
+  function prepare() {
+    const Context = window.AudioContext || window.webkitAudioContext
+    if (!Context) return
+    try {
+      context ??= new Context()
+      if (context.state !== 'running') context.resume().catch(() => {})
+      loading ??= fetch(url).then(res => res.arrayBuffer())
+        .then(bytes => context.decodeAudioData(bytes)).catch(() => { loading = null })
+    } catch { /* Silent fallback when Web Audio is unavailable. */ }
+  }
+  function stop() {
+    revision++
+    active?.stop()
+    active = null
+  }
+  async function play(name) {
+    if (!loading) return
+    stop()
+    const current = revision
+    const buffer = await loading
+    if (!buffer || revision !== current || context.state !== 'running') return
+    const source = context.createBufferSource()
+    const gain = context.createGain()
+    gain.gain.value = name === 'flick' ? .42 : .72
+    source.buffer = buffer
+    source.connect(gain).connect(context.destination)
+    source.start(0, ...samples[name])
+    active = source
+    source.onended = () => { if (active === source) active = null }
+  }
+  function dispose() {
+    stop()
+    context?.close().catch(() => {})
+  }
+  return { prepare, play, stop, dispose }
+}
+
+// One player survives every sheet change. Pause instead of silencing the output
+// so unmuting resumes the same phrase, even on phones with fixed media volume.
+export function soundtrack(player, paper, publish, trackUrl, preference) {
+  let tracks = [], index = 0, failures = 0
+  let wanted = false, started = false, disposed = false
+  let muted = preference.get()
+  function report(state) {
+    publish({ title: tracks[index]?.title, state })
+  }
+  function idle() {
+    wanted = false
+    report(muted ? 'muted' : 'ready')
+  }
+  function start() {
+    if (disposed || !tracks.length || muted) return
+    wanted = true
+    paper.stop()
+    const id = tracks[index].id
+    if (player.dataset.track !== id) {
+      player.dataset.track = id
+      player.src = trackUrl(id)
+    }
+    report('loading')
+    player.play().catch(err => {
+      // A new source aborts the old play request. Media errors advance via onerror.
+      if (!disposed && wanted && player.dataset.track === id && err.name !== 'AbortError' && !player.error) idle()
+    })
+  }
+  function next() {
+    index = (index + 1) % tracks.length
+    start()
+  }
+  player.onplaying = () => {
+    if (!wanted) return player.pause()
+    failures = 0
+    paper.stop()
+    report('playing')
+  }
+  player.onpause = () => {
+    if (!player.ended && !player.error && player.paused && wanted) idle()
+  }
+  player.onended = () => { if (wanted) next() }
+  player.onerror = () => {
+    if (!wanted) return
+    if (++failures < tracks.length) next()
+    else {
+      wanted = false
+      delete player.dataset.track
+      report('error')
+    }
+  }
+
+  function effect(name) {
+    if (!wanted && !disposed) paper.play(name)
+  }
+  return {
+    setTracks(list) {
+      if (disposed) return
+      tracks = list
+      if (started && !muted && tracks.length) start()
+      else idle()
+    },
+    interact() {
+      if (!started) {
+        started = true
+        start()
+      }
+      if (!wanted) paper.prepare()
+    },
+    toggle() {
+      started = true
+      muted = wanted
+      preference.set(muted)
+      if (muted) {
+        idle()
+        player.pause()
+        paper.prepare()
+      } else {
+        failures = 0
+        start()
+      }
+    },
+    effect,
+    tick(phase, before, after) {
+      if (wanted) return
+      for (const [at, sample] of cues[phase]) {
+        if (before < at && after >= at) effect(sample)
+      }
+    },
+    dispose() {
+      disposed = true
+      wanted = false
+      player.onplaying = player.onpause = player.onended = player.onerror = null
+      player.pause()
+      player.removeAttribute('src')
+      player.load()
+      paper.dispose()
+    },
+  }
+}

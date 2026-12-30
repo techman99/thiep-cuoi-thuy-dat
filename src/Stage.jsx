@@ -59,7 +59,7 @@ export function ViewButtons({ viewer, title, preview = false }) {
 function useArtwork(viewer, leaving, setFold) {
   const face = useRef(null)
   const [pending, setPending] = useState(true)
-  const { previous, setPrevious, view, size } = viewer
+  const { previous, setPrevious, view, size, sound } = viewer
   useLayoutEffect(() => {
     let active = true
     const show = () => { if (active) setPending(false) }
@@ -71,6 +71,11 @@ function useArtwork(viewer, leaving, setFold) {
       clearTimeout(timer)
     }
   }, [])
+  useLayoutEffect(() => {
+    if (leaving || pending || !previous) return
+    const folding = (previous.view === 'front' && view === 'studio') || (previous.view === 'studio' && view === 'front')
+    sound?.current?.effect(folding ? 'fold' : view === 'studio' ? 'slide' : 'turn')
+  }, [pending, leaving, previous, view, sound])
   useLayoutEffect(() => {
     if (leaving || pending || !previous) return
     const incoming = face.current

@@ -6,7 +6,7 @@
 
 Mở [thiệp dành cho khách](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/) hoặc [trang quản trị](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/admin). Đăng nhập bằng mã quản trị và chọn **Lưu thay đổi**. Khách sẽ nhận nội dung mới khi tải lại hoặc quay lại thẻ đang mở thiệp. Phiên đăng nhập có thời hạn 72 giờ.
 
-Nội dung thiệp trên Cloudflare nằm trong bảng SQLite `invitations` của Durable Object `wedding`. Trang khách, bản xem trước khi chia sẻ, trang quản trị và [JSON công khai](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/data/invitation.json) cùng đọc dòng `id = 'wedding'`. Chọn **Tải JSON** trong trang quản trị để sao lưu trước khi sửa.
+Nội dung thiệp trên Cloudflare nằm trong bảng SQLite `invitations` của Durable Object `wedding`. Trang khách, bản xem trước khi chia sẻ, trang quản trị và [JSON công khai](https://thiep-cuoi-thuy-dat.thiep-cuoi-thuy-dat.workers.dev/data/invitation.json) cùng đọc dòng `id = 'wedding'`.
 
 ### Xem và sửa dữ liệu trong Cloudflare
 
@@ -69,7 +69,15 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 - Dòng tùy chọn để trống sẽ được bỏ qua khi dàn trang. Khi chọn ô trống, bản xem trước tạm chừa chỗ để chỉ vị trí có thể nhập thêm.
 - `{le}` chèn tên buổi lễ vào lời báo tin. `{coDau}` và `{chuRe}` chèn tên ngắn vào lời cảm ơn.
 - Tệp JSON là dữ liệu công khai. Tên khách mời nếu có sẽ hiện với mọi người cùng mở đường dẫn thiệp.
-- Nút **Tải JSON** xuất bản đang chỉnh sửa. Khi có xung đột giữa hai phiên, hãy tải bản nháp về trước khi mở lại bản mới nhất.
+- Trên Cloudflare, chọn **Lưu thay đổi** để cập nhật nội dung. Khi có xung đột giữa hai phiên, hãy sao chép phần vừa sửa trước khi mở lại bản mới nhất. Môi trường phát triển `npm run dev` có thêm nút **Tải JSON** để xuất bản nháp.
+
+### Nhạc nền và âm thanh giấy
+
+Trong **Nhạc nền**, chọn một hoặc nhiều tệp MP3, M4A, OGG hoặc WAV, tối đa 16 MB mỗi bài và 24 bài. Có thể nghe thử, đổi tên, đổi thứ tự và xoá từng bài. Các thao tác này lưu ngay, độc lập với nút lưu nội dung thiệp. Ưu tiên MP3 để khách dễ nghe trên nhiều thiết bị. Chỉ tải lên nhạc có quyền chia sẻ công khai.
+
+Khách bấm mở thiệp, chọn một mặt thiệp hoặc bấm vào tên bài để nghe nhạc. Khi hết danh sách, trình phát quay lại bài đầu. Bấm tên bài để tắt nhạc và nghe âm thanh giấy khi tương tác. Bấm lần nữa để tiếp tục từ chỗ đã dừng. Trình duyệt ghi nhớ lựa chọn tắt nhạc.
+
+Cloudflare lưu thứ tự và tên bài trong `music_tracks`, dữ liệu nhị phân trong `music_chunks` của cùng Durable Object. Máy chủ Node lưu riêng ở `data/.music.sqlite`. Các bài nhạc không nằm trong JSON hoặc Git. Cả hai máy chủ trả về danh sách qua `GET /api/music` và hỗ trợ yêu cầu từng đoạn âm thanh qua `GET /api/music/:id`. Chỉ phiên quản trị hợp lệ mới được thêm, sửa, xoá. Bản tĩnh không có kho nhạc.
 
 ## Chạy bản có máy chủ
 

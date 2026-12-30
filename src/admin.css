@@ -127,6 +127,57 @@
 .section-heading[aria-expanded=true] { border-radius: 11px 11px 0 0; border-bottom: 1px solid #f0e6d9 }
 .section-heading[aria-expanded=true] .icon:last-child { transform: rotate(180deg) }
 .section-body { padding: 18px }
+.track-count {
+  color: var(--accent);
+  border-radius: 12px;
+  padding: 3px 9px;
+  background: #f6eee3;
+  font-size: 12px;
+  font-weight: 500;
+}
+.music-library p, .music-library [role] {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.music-library [role=status] { color: #436447 }
+.music-library [role=alert] { color: #9c1931 }
+.music-library [role=alert] button { display: block; padding: 4px 0; text-decoration: underline }
+.music-library input[type=file][hidden] { display: none }
+.music-library .track-add {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 10px;
+  border: 1px dashed #ba986e;
+  background: #fffbf4;
+  color: var(--wine);
+}
+.track { border-top: 1px solid var(--line); padding: 10px 0 }
+.track:first-child { margin-top: 8px }
+.track:last-child { padding-bottom: 0 }
+.track-row, .track-rename { display: flex; align-items: center; gap: 8px }
+.track-label, .track-rename input { flex: 1; min-width: 0 }
+.track-label strong {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.track-label small { color: var(--muted); font-size: 12px }
+.track-actions { display: flex }
+.track button { width: 34px; min-height: 36px; padding: 0; color: var(--wine) }
+.track .track-play { width: 36px; background: #f7eee0; flex: none }
+.track-actions button:first-child { rotate: 180deg }
+.track-actions .icon { width: 16px; height: 16px }
+.track audio { display: block; margin: 10px 0 2px; width: 100%; height: 38px }
+@media(max-width: 400px) {
+  .track-row { flex-wrap: wrap }
+  .track-actions { flex-basis: 100%; justify-content: space-between; padding-left: 38px }
+  .track-actions button { width: 40px }
+}
 .section-body fieldset + fieldset { margin-top: 20px }
 .section-body legend { color: var(--wine); font: 700 17px/1.2 Tinos, serif; margin: 0 0 12px; padding: 0 }
 .name-preview { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere }

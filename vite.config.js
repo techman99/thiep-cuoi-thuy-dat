@@ -15,7 +15,7 @@ export default defineConfig(({ mode, command }) => {
     define: { __PAGES_KEY__: JSON.stringify(pages ? defaultKey : null) },
     server: {
       watch: { ignored: ['**/data/**'] },
-      fs: { deny: ['.env', '.env.*', '**/.dev.vars*', '**/.wrangler/**', '**/.git/**', '**/.test-output/**', '**/.admin-sessions*', '**/server/**', '**/vite.config.js', '**/*.{crt,pem}'] },
+      fs: { deny: ['.env', '.env.*', '**/.dev.vars*', '**/.wrangler/**', '**/.git/**', '**/.test-output/**', '**/.admin-sessions*', '**/.music.sqlite*', '**/server/**', '**/vite.config.js', '**/*.{crt,pem}'] },
     },
     plugins: [
       react(),

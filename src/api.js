@@ -32,6 +32,21 @@ export async function loadInvitation() {
   return content(await request('data/invitation.json'))
 }
 
+export const trackUrl = id => base + 'api/music/' + id
+
+export async function musicList({ id, file, title, move, remove } = {}) {
+  if (staticMode) return []
+  const path = 'api/music' + (id ? '/' + id : '')
+  const query = new URLSearchParams()
+  if (title) query.set('title', title)
+  if (move) query.set('move', move)
+  const { body } = await request(path + (query.size ? '?' + query : ''), {
+    method: file ? 'POST' : remove ? 'DELETE' : id ? 'PATCH' : 'GET',
+    ...(file && { headers: { 'Content-Type': 'application/octet-stream' }, body: file }),
+  })
+  return body.tracks
+}
+
 export async function restoreSession() {
   if (staticMode) {
     const expiresAt = Number(localStorage.getItem(pagesExpiryKey))

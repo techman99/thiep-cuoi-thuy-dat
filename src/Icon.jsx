@@ -1,4 +1,9 @@
 const icons = {
+  music: 'M9 17V5l11-2v12M9 9l11-2M9 17.5a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0m11-2a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0',
+  mute: 'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
+  pause: 'M8 5v14m8-14v14',
+  upload: 'M12 15V3M7 8l5-5 5 5M4 16v4h16v-4',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   share: 'M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2',
   replay: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
   skip: 'M5 5l10 7-10 7zM19 5v14',

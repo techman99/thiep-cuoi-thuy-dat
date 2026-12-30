@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { printDetails } from '../shared/content.js'
-import { base } from './api.js'
+import { base, musicList, trackUrl } from './api.js'
+import { paperSounds, soundtrack } from './soundtrack.js'
 import { ViewerPage } from './Loading.jsx'
 import { Stage, ViewButtons, Zoom } from './Stage.jsx'
 import { useViewer } from './useViewer.js'
@@ -71,13 +72,55 @@ function Share() {
   </>
 }
 
-export function Guest({ data }) {
+const preference = {
+  get() {
+    try { return localStorage.getItem('invitation:muted') === 'yes' } catch { return false }
+  },
+  set(muted) {
+    try { localStorage.setItem('invitation:muted', muted ? 'yes' : 'no') } catch { /* private browsing */ }
+  },
+}
+
+function Music({ sound }) {
+  const audio = useRef(null)
+  const [{ title, state }, setTrack] = useState({})
+  useEffect(() => {
+    const controller = soundtrack(audio.current, paperSounds(base + 'paper.wav'), setTrack, trackUrl, preference)
+    sound.current = controller
+    musicList().then(controller.setTracks).catch(() => controller.setTracks([]))
+    return () => {
+      controller.dispose()
+      sound.current = null
+    }
+  }, [sound])
+  const playing = state === 'playing' || state === 'loading'
+  const label = playing ? 'Tắt nhạc' : state === 'error' ? 'Thử phát lại' : 'Bật nhạc'
+  return <>
+    <audio ref={audio} preload="none" />
+    {title && <button className="music-toggle" type="button" data-state={state} title={label + ' · ' + title}
+      aria-label={label + ' · ' + title} onClick={() => sound.current?.toggle()}>
+      {state === 'playing'
+        ? <span className="music-bars" aria-hidden="true"><i /><i /><i /><i /></span>
+        : <Icon name={state === 'muted' ? 'mute' : state === 'error' ? 'replay' : 'music'} />}
+      <span className="music-title">{state === 'error' ? 'Thử phát lại' : title}</span>
+    </button>}
+  </>
+}
+
+export function Guest({ data, silent = false }) {
   const details = useMemo(() => printDetails(data), [data])
+  const sound = useRef(null)
   const viewer = useViewer()
   const mobile = viewer.size.w > 0 && viewer.size.w <= 960
   const { bride, groom, ceremony, envelopeDate } = details
+  function interact(event) {
+    const target = event.target.closest('#replay, [data-view], .stage-3d-wrap, .zoom button')
+    if (!target) return
+    sound.current?.interact()
+    if (target.closest('.zoom') || target.dataset.view === viewer.view) sound.current?.effect('flick')
+  }
   return (
-    <ViewerPage className="guest" viewer={viewer}>
+    <ViewerPage className="guest" viewer={viewer} onClickCapture={interact}>
       <header>
         <div className={details.couple.length > 22 ? 'title long' : 'title'}>
           <h1><b>{bride.displayName} <span>&amp;</span></b> <b>{groom.displayName}</b></h1>
@@ -85,13 +128,14 @@ export function Guest({ data }) {
         </div>
         {!mobile && <Share />}
       </header>
-      <Stage data={details} viewer={viewer} mobile={mobile} />
+      <Stage data={details} viewer={{ ...viewer, sound }} mobile={mobile} />
       <footer>
         <div className="tools">
           <OpenButton viewer={viewer} />
           <Zoom viewer={viewer} />
           {mobile && <Share />}
         </div>
+        {!silent && <Music sound={sound} />}
         <nav className="view-tabs" aria-label="Các mặt thiệp">
           <ViewButtons viewer={viewer} title={ceremony.title} />
         </nav>

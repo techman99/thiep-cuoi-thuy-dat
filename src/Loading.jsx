@@ -26,11 +26,11 @@ export function Loading({ error, label = 'Đang tải thiệp…' }) {
 
 // Keep the real paper in the layout for SVG measurements, but hide the entire
 // page and its controls until the first frame is ready.
-export function ViewerPage({ viewer, className, children }) {
+export function ViewerPage({ viewer, className, children, onClickCapture }) {
   const pending = viewer.printStatus !== 'ready'
   const error = viewer.printStatus === 'error' && 'Không tải được hình trang trí hoặc phông chữ của thiệp. Vui lòng thử lại.'
   return <>
-    <div className={className} inert={pending}>{children}</div>
+    <div className={className} inert={pending} onClickCapture={onClickCapture}>{children}</div>
     {pending && <Loading error={error} />}
   </>
 }
