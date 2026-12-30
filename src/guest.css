@@ -202,7 +202,6 @@ header #share {
     transform: rotateY(180deg) translateZ(.2px);
     background: #fffdf7
 }
-.sheet-reverse.hinged { transform: rotateX(180deg) translateZ(.2px) }
 .sheet-reverse>svg { position: absolute; inset: 0 }
 
 .fallback { text-align: center; padding: 24px; text-wrap: balance; overflow-wrap: anywhere }
@@ -225,8 +224,38 @@ nav,
 }
 
 nav {
-    gap: 4px
+    --tab-gap: 4px;
+    gap: var(--tab-gap);
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    --fade-left: 0px;
+    --fade-right: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent)
 }
+
+nav::-webkit-scrollbar { display: none }
+nav[data-more-left] { --fade-left: 18px }
+nav[data-more-right] { --fade-right: 18px }
+nav button { flex: none; white-space: nowrap }
+nav button:first-child { margin-inline-start: auto }
+nav button:last-child { margin-inline-end: auto }
+/* Use the gap for the rule so all six short labels still fit on phones. */
+nav button + button::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--tab-gap) / -2);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 1.1em;
+    background: #c5a779;
+    pointer-events: none
+}
+nav button[aria-pressed="true"]::before,
+nav button[aria-pressed="true"] + button::before { opacity: 0 }
 
 .view-tabs {
     position: relative
@@ -253,6 +282,8 @@ nav {
 
 @media (prefers-reduced-motion: no-preference) {
     .loading .lotus-mark { animation: bloom 1.2s ease-in-out infinite alternate }
+    nav { scroll-behavior: smooth }
+    nav button + button::before { transition: opacity .2s ease }
 
     .view-tabs::before {
         transition: transform .32s cubic-bezier(.22, .8, .22, 1), width .26s ease, height .26s ease
@@ -388,7 +419,6 @@ nav {
 }
 
 .title { padding-inline: min(13vw, 160px); overflow-wrap: anywhere }
-nav button { white-space: normal; overflow-wrap: anywhere }
 
 @media(max-width:960px) {
     header {
@@ -435,29 +465,29 @@ nav button { white-space: normal; overflow-wrap: anywhere }
     #share span, #hint { display: none }
 
     nav {
-        gap: 2px;
+        --tab-gap: 2px;
         max-width: 560px;
-        margin: auto;
-        justify-content: safe center;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none
+        margin: auto
     }
 
     nav button {
-        flex: 1 1 auto;
-        overflow-wrap: normal;
-        padding: 4px;
-        font-size: clamp(.75rem, 3.3vw, .875rem);
-        line-height: 1.125
+        flex: 1 0 auto;
+        padding: 6px 4px;
+        font-size: clamp(.75rem, 3.05vw, .875rem);
+        min-height: 41px
     }
+}
+
+@media(min-width:360px) and (max-width:389px) {
+    nav { --tab-gap: 0px }
+    nav button { padding-inline: 3px; letter-spacing: -.012em }
 }
 
 @media(max-width:359px) {
     #replay { width: 128px; gap: 5px }
     .open-guide { font-size: .925rem }
     .tools .zoom button { width: 36px }
-    nav button { font-size: .875rem }
+    nav button { font-size: .8125rem; padding-inline: 9px }
 }
 
 @media(max-width:309px) {
@@ -491,14 +521,11 @@ nav button { white-space: normal; overflow-wrap: anywhere }
     }
 
     nav {
-        display: flex;
-        max-width: 100%;
-        overflow: auto;
-        justify-content: safe center
+        max-width: 100%
     }
 
     nav button {
-        flex: 0 1 auto;
+        flex: none;
         padding-inline: clamp(4px, 5vw - 14px, 10px);
         min-height: 35px;
         font-size: .875rem

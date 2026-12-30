@@ -146,7 +146,11 @@ test('Sheet changes keep the outgoing print behind one accessible reader and pai
   assert.equal(turn.match(/id="reader"/g).length, 1)
   assert.match(turn, /aria-hidden="true" class="reader"/)
   assert.match(turn, /id="reader".*data-panel="back".*class="sheet-reverse".*data-panel="bottom"/)
-  assert.match(transition('studio', 'front'), /class="sheet-reverse hinged".*data-panel="top".*data-panel="moon"/)
+  for (const cover of [transition('studio', 'front'), transition('front', 'studio')]) {
+    assert.equal(cover.match(/data-panel="moon"/g).length, 1)
+    assert.equal(cover.match(/data-panel="top"/g).length, 1)
+    assert.doesNotMatch(cover, /sheet-reverse/)
+  }
   assert.doesNotMatch(transition('vuquy', 'front'), /sheet-reverse/)
   assert.doesNotMatch(render('back'), /sheet-reverse|viewport-3d/)
 })
@@ -256,28 +260,38 @@ test('The outer envelope and the circular insert centre the same date inside the
   const data = structuredClone(draft)
   data.invitation.envelopeDate = '2028-10-24'
   const html = render('studio', null, printDetails(data))
-  const parts = name => [...html.split(`data-panel="${name}"`)[1].split('</svg>')[0]
-    .matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map(match => match[1])
-  assert.deepEqual(parts('envelope').slice(0, 3), ['24', '10', '28'])
-  assert.deepEqual(parts('moon'), ['24.10', '2028'])
-  const groups = [...html.matchAll(/class="date-rows" transform="translate\(([^)]+)\)"[^>]*>(.*?)<\/g>/g)]
-  assert.deepEqual(groups.map(match => match[1]), ['69.03 68.81', '65 40'])
-  for (const [, , rows] of groups) {
-    const offsets = [...rows.matchAll(/translate\(0 ([-.\d]+)\)/g)].map(match => Number(match[1]))
+  const panel = name => html.split(`data-panel="${name}"`)[1].split('</svg>')[0]
+  assert.match(panel('envelope'), /aria-label="24\.10\.2028"/)
+  assert.deepEqual([...panel('moon').matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map(match => match[1]),
+    ['24.10', '2028'])
+  for (const [name, center, count] of [['envelope', '69.03 68.81', 3], ['moon', '65 40', 2]]) {
+    const date = panel(name).split('class="date-rows"')[1].split('</g></g>')[0]
+    assert.ok(date.startsWith(` transform="translate(${center})"`))
+    const offsets = [...date.matchAll(/translate\(0 ([-.\d]+)\) scale/g)].map(match => Number(match[1]))
+    assert.equal(offsets.length, count)
     assert.equal(offsets[0] + offsets.at(-1), 0)
   }
 })
 
-test('The envelope reserves two columns and gives each narrow 1 a base in the correct column', () => {
+test('Envelope dates use one self-contained outline per digit in two fixed columns, including 1 and 11', () => {
   const data = structuredClone(draft)
-  for (const [date, columns] of [['2027-02-21', [1]], ['2021-11-10', [-1, -1, 1, 1]]]) {
+  const figures = new Map()
+  for (const date of ['2027-02-21', '2021-11-10', '2011-11-11', '2045-03-16', '2089-12-31']) {
     data.invitation.envelopeDate = date
-    const rows = render('envelope', null, printDetails(data)).split('class="date-rows"')[1].split('</g>')[0]
-    assert.match(rows, /data-columns="true"/)
-    assert.equal(rows.match(/text-anchor="start"/g).length, 3)
-    const feet = [...rows.matchAll(/<rect [^>]* x="([^"]+)"/g)]
-    assert.deepEqual(feet.map(match => Math.sign(Number(match[1]))), columns)
+    const group = render('envelope', null, printDetails(data)).split('class="date-rows"')[1].split('</g></g>')[0]
+    assert.doesNotMatch(group, /<(?:rect|text)\b/)
+    const paths = [...group.matchAll(/<path transform="translate\((-?\d+) 0\)" d="([^"]+)"/g)]
+    assert.deepEqual(paths.map(match => +match[1]), [-325, 325, -325, 325, -325, 325])
+    const [year, month, day] = date.split('-')
+    const digits = day + month + year.slice(-2)
+    paths.forEach(([, , d], index) => {
+      const digit = digits[index]
+      if (figures.has(digit)) assert.equal(d, figures.get(digit))
+      figures.set(digit, d)
+    })
   }
+  assert.equal(new Set(figures.values()).size, 10)
+  assert.match(figures.get('1'), /^M[^M]+Z$/)
 })
 
 test('Removing the hall reduces the distance between the venue and address', () => {

@@ -45,6 +45,12 @@
 }
 
 .env-3d, .sleeve-shadow { width: 345px; height: 470px }
+/* A flattened 3D layer can paint the inserts and pocket over the date.
+   Keep them mounted for sizing, but hidden under the opaque envelope front. */
+.paper-bundle[data-sealed] > :not(.env-3d),
+.paper-bundle:is([data-sealed], [data-face-up]) .env-3d > :not(.envelope-front, .paper-edge) {
+  visibility: hidden;
+}
 .sleeve-shadow {
   border-radius: 20%;
   background: #53351038;
@@ -129,6 +135,9 @@
 .popup-card-3d, .card-contact {
   width: 325px;
   height: 450px;
+}
+.popup-card-3d[data-angle="0"] :is(.upper-inside-backdrop, .lower-inside-face, .popup-tier-couple, .popup-tier-lotus) {
+  visibility: hidden;
 }
 .card-contact {
   box-shadow: 0 3px 5px #523a202d, 0 18px 42px #2a221643;

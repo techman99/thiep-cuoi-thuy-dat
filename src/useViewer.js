@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { preparePrint } from './printAssets.js'
-import { duration } from './opening.js'
 
 const initial = { zoom: 1, tilt: 53, yaw: 9, x: 0, y: 0 }
 const resetDuration = 420
@@ -139,7 +138,7 @@ export function useViewer(start = 'studio', initialPhase = 'closed') {
     const closing = phase === 'open'
     fingers.current.clear()
     moveTo(initial, resetDuration, () => {
-      elapsed.current = closing ? duration : 0
+      elapsed.current = 0
       setPhase(closing ? 'closing' : 'opening')
     })
   }

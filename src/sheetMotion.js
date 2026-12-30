@@ -1,7 +1,8 @@
+const matrix = node => new DOMMatrix(getComputedStyle(node).transform)
+
 // The turntable, bundle and each piece share their centre. Compose the current
 // CSS transforms so the first frame also matches a panned or half-open set.
 function sheetOrigin(studio, print, view) {
-  const matrix = node => new DOMMatrix(getComputedStyle(node).transform)
   const envelope = view === 'envelope' || view === 'envBack'
   const packed = !envelope && studio.hasAttribute('data-packed')
   const selector = packed || envelope ? '.env-3d' : view === 'vuquy' ? '.vuquy-3d' : '.popup-card-3d'
@@ -13,10 +14,6 @@ function sheetOrigin(studio, print, view) {
   if (packed) {
     // With the outer face towards us, the long open edge is on the left.
     if (edge < 0) pose = pose.rotate(0, 180)
-  } else if (view === 'front') {
-    const hinge = piece.offsetHeight / 2
-    pose = pose.translate(0, -hinge).multiply(matrix(piece.querySelector('.upper-flap-3d')))
-      .translate(0, hinge).multiply(matrix(piece.querySelector('.upper-front-cover')))
   } else if (view === 'back') {
     pose = pose.multiply(matrix(piece.querySelector('.lower-back-face')))
   } else if (view === 'bottom') {
@@ -30,7 +27,32 @@ function sheetOrigin(studio, print, view) {
 
 const lift = 'cubic-bezier(.36,0,.66,.52)'
 const land = 'cubic-bezier(.3,.47,.26,1)'
-export const reverseFace = { front: 'top', back: 'bottom', bottom: 'back', envelope: 'envBack', envBack: 'envelope' }
+export const reverseFace = { back: 'bottom', bottom: 'back', envelope: 'envBack', envBack: 'envelope' }
+
+// Leave the cover on its hinge. After the fold, align the *entire card* with
+// the reader. The flat print stays hidden until both faces coincide exactly.
+function focusCover(studio, reader, play, foldEnd) {
+  const print = reader.querySelector('.print')
+  const table = studio.querySelector('.turntable-3d')
+  const card = studio.querySelector('.popup-card-3d')
+  const base = matrix(studio.querySelector('.paper-bundle')).multiply(matrix(card))
+  const face = matrix(card.querySelector('.upper-front-cover'))
+  const folded = base.translate(0, 0, 4.9).multiply(face)
+  const target = matrix(print).scale(parseFloat(print.style.width) / card.offsetWidth)
+    .multiply(folded.inverse())
+  const start = matrix(table).toString()
+  play(print, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
+  play(table, [
+    { transform: start },
+    { transform: start, offset: foldEnd * .68, easing: 'cubic-bezier(.37,0,.2,1)' },
+    { transform: target.toString() },
+  ])
+  // Fading the envelope container would flatten its 3D layers and cull the
+  // front face before the card even begins to close.
+  for (const node of studio.querySelectorAll('.env-3d > .envelope-front, .env-3d > .paper-edge, .vuquy-3d')) {
+    play(node, [{ opacity: 1, offset: foldEnd * .76 }, { opacity: 0, offset: .92 }, { opacity: 0 }])
+  }
+}
 
 // Play the same hand-off backwards when the reader puts a sheet back.
 function liftSheet(studio, reader, view, play) {
@@ -62,12 +84,12 @@ function liftSheet(studio, reader, view, play) {
       const source = studio.hasAttribute('data-packed') ? studio.querySelector('.paper-bundle') : piece
       play(source, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
     } else {
-      const attached = piece.querySelector(view === 'front' ? '.upper-flap-3d' : '.lower-inside-face > svg')
+      const attached = piece.querySelector('.lower-inside-face > svg')
       play(attached, [{ visibility: 'visible', offset: .09 }, { visibility: 'hidden', offset: .1 }, { visibility: 'hidden' }])
       play(reader, [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1 }])
     }
     const dx = side * (narrow ? -.07 : .04)
-    const dy = view === 'front' ? .1 : view === 'bottom' || view === 'back' ? .08 : -.1
+    const dy = view === 'bottom' || view === 'back' ? .08 : -.1
     reach = new DOMMatrix().translate(dx * width, dy * width, distance * .06)
       .multiply(origin).rotate(-12, side * 7, side * 5)
     play(studio, [
@@ -121,34 +143,55 @@ function exchangeSheets(outgoing, incoming, from, to, play) {
   play(incoming, [{ opacity: 0 }, { opacity: 1, offset: .24 }, { opacity: 1 }])
 }
 
-export function moveSheet(outgoing, incoming, { view: from, progress }, to, finish) {
+export function moveSheet(outgoing, incoming, { view: from, progress }, to, finish, setFold) {
   const media = matchMedia('(prefers-reduced-motion: reduce)')
   if (media.matches || !incoming.animate || !window.DOMMatrix || !incoming.clientWidth || !incoming.clientHeight) {
     finish()
     return
   }
   const returning = to === 'studio'
-  const studio = returning || from === 'studio'
+  const studio = returning ? incoming : from === 'studio' ? outgoing : null
+  const sheet = returning ? outgoing : incoming
+  const view = returning ? from : to
+  const cover = studio && view === 'front' && !studio.hasAttribute('data-packed')
+  const angle = cover ? Number(studio.dataset.hingeAngle) : 0
+  const foldTime = 1050 * angle / 90
   const readers = [outgoing, incoming].filter(node => node.classList.contains('reader'))
   for (const reader of readers) {
     reader.classList.add('moving')
     reader.style.perspective = '1350px'
   }
   const animations = []
-  const options = { duration: studio ? 820 : 660, direction: returning ? 'reverse' : 'normal', fill: 'both' }
+  const options = { duration: (studio ? 820 : 660) + foldTime * .7, direction: returning ? 'reverse' : 'normal', fill: 'both' }
+  const foldEnd = foldTime / options.duration
   const play = (node, frames) => animations.push(node.animate(frames, options))
-  if (returning) liftSheet(incoming, outgoing, from, play)
-  else if (studio) liftSheet(outgoing, incoming, to, play)
+  if (cover) focusCover(studio, sheet, play, foldEnd)
+  else if (studio) liftSheet(studio, sheet, view, play)
   else exchangeSheets(outgoing, incoming, from, to, play)
   if (progress != null) {
     const time = options.duration * (returning ? 1 - progress : progress)
     for (const animation of animations) animation.currentTime = time
+  }
+  // Drive the real cranes, struts and lotus from the same clock as the camera,
+  // including when the user reverses the motion by tapping the previous tab.
+  let frame
+  if (foldTime) {
+    function syncHinge() {
+      const t = Math.min(1, animations[0].effect.getComputedTiming().progress / foldEnd)
+      setFold(t * t * (3 - 2 * t))
+      frame = requestAnimationFrame(syncHinge)
+    }
+    syncHinge()
   }
   animations[0].onfinish = finish
   media.addEventListener?.('change', finish)
   return () => {
     media.removeEventListener?.('change', finish)
     animations[0].onfinish = null
+    if (foldTime) {
+      cancelAnimationFrame(frame)
+      setFold(0)
+    }
     for (const animation of animations) animation.cancel()
     for (const reader of readers) {
       reader.classList.remove('moving')

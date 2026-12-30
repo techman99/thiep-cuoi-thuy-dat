@@ -4,7 +4,7 @@ import { prepareImages } from './printAssets.js'
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
-import { craneAngle, framing, lotusAngle, openingPose } from './opening.js'
+import { craneAngle, framing, lotusAngle } from './opening.js'
 import { useOpening } from './useOpening.js'
 import { moveSheet, reverseFace } from './sheetMotion.js'
 
@@ -21,21 +21,32 @@ export function ViewButtons({ viewer, title, preview = false }) {
   useLayoutEffect(() => {
     const button = active.current
     const row = button.parentElement
-    // Measure within the strip so the highlight also follows wrapped or scrolled tabs.
+    function showEdges() {
+      row.toggleAttribute('data-more-left', row.scrollLeft > 1)
+      row.toggleAttribute('data-more-right', row.scrollWidth - row.clientWidth - row.scrollLeft > 1)
+    }
+    // Keep the highlight in the strip's own coordinates as the user swipes.
     function align() {
       row.style.setProperty('--tab-x', `${button.offsetLeft}px`)
       row.style.setProperty('--tab-y', `${button.offsetTop}px`)
       row.style.setProperty('--tab-w', `${button.offsetWidth}px`)
       row.style.setProperty('--tab-h', `${button.offsetHeight}px`)
-      if (!preview && row.scrollWidth > row.clientWidth) {
-        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (!preview) {
+        if (row.scrollWidth > row.clientWidth) {
+          row.scrollTo({ left: button.offsetLeft + (button.offsetWidth - row.clientWidth) / 2 })
+        }
+        showEdges()
       }
     }
     align()
     const observer = new ResizeObserver(align)
     observer.observe(row)
     observer.observe(button)
-    return () => observer.disconnect()
+    if (!preview) row.addEventListener('scroll', showEdges, { passive: true })
+    return () => {
+      observer.disconnect()
+      row.removeEventListener('scroll', showEdges)
+    }
   }, [viewer.view, title, preview])
 
   return Object.entries(viewLabels(title, preview)).map(([id, label]) => (
@@ -45,7 +56,7 @@ export function ViewButtons({ viewer, title, preview = false }) {
 }
 
 // Keep the previous sheet in place until the new artwork can move as one piece.
-function useArtwork(viewer, leaving) {
+function useArtwork(viewer, leaving, setFold) {
   const face = useRef(null)
   const [pending, setPending] = useState(true)
   const { previous, setPrevious, view, size } = viewer
@@ -63,8 +74,8 @@ function useArtwork(viewer, leaving) {
   useLayoutEffect(() => {
     if (leaving || pending || !previous) return
     const incoming = face.current
-    return moveSheet(incoming.previousElementSibling, incoming, previous, view, () => setPrevious(null))
-  }, [pending, leaving, previous, view, size, setPrevious])
+    return moveSheet(incoming.previousElementSibling, incoming, previous, view, () => setPrevious(null), setFold)
+  }, [pending, leaving, previous, view, size, setPrevious, setFold])
   return { ref: face, 'data-pending': pending || undefined, 'aria-hidden': leaving || undefined }
 }
 
@@ -92,7 +103,7 @@ function PopUp({ data, angle, pose }) {
   const lotus = lotusAngle(angle)
   const shade = Math.cos(angle * Math.PI / 180)
   return (
-    <div className="popup-card-3d" style={{ transform }}>
+    <div className="popup-card-3d" style={{ transform }} data-angle={angle}>
       <div className="lower-flap-3d">
         <div className="flap-face lower-inside-face">
           <Panel name="bottom" data={data} />
@@ -141,14 +152,14 @@ function PopUp({ data, angle, pose }) {
   )
 }
 
-function Studio({ data, viewer, controls, mobile, leaving }) {
-  const artwork = useArtwork(viewer, leaving)
+function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
+  const artwork = useArtwork(viewer, leaving, setFold)
   const editing = useContext(EditingField)
   const { camera, size: { w, h } } = viewer
   const { zoom, renderZoom = zoom, tilt, yaw, x, y } = camera
-  const time = useOpening(viewer, artwork['data-pending'] || !!viewer.previous, !!editing && !leaving)
   const portrait = h - controls.bottom > w * 1.15
-  const pose = openingPose(time, portrait)
+  const pending = artwork['data-pending'] || !!viewer.previous
+  const pose = useOpening(viewer, pending, !!editing && !leaving, portrait)
   const { camera: aim, sleeve, insert, card } = pose
   const width = w - controls.side - 16
   const height = h - controls.bottom - 8
@@ -183,16 +194,17 @@ function Studio({ data, viewer, controls, mobile, leaving }) {
   const heightAboveTable = (card.z + 4) / 58
   return (
     <div className="viewport-3d" style={{ perspective: fit * 1880 }} {...artwork}
-      data-phase={viewer.phase} data-packed={pose.empty < 1 || undefined}>
+      data-phase={viewer.phase} data-hinge-angle={pose.angle} data-packed={pose.empty < 1 || undefined}>
       <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{
         transform, '--print-scale': printScale, '--art-scale': artScale, '--envelope-scale': envelopeScale,
       }}>
         <div className="sleeve-shadow" style={{ opacity: raised, transform: shadow }} />
-        <div className="paper-bundle" style={{ transform: bundle }}>
+        <div className="paper-bundle" style={{ transform: bundle }}
+          data-sealed={pose.turn === -180 || undefined} data-face-up={sleeve.turn === 180 || undefined}>
           <Envelope data={data} pose={pose} />
           <div className="card-contact" style={{ opacity: (1 - .56 * heightAboveTable) * pose.empty,
             transform: `translate3d(${card.x}px,${card.y + heightAboveTable * 14}px,-5px)` }} />
-          <PopUp data={data} pose={pose} angle={camera.angle ?? pose.angle} />
+          <PopUp data={data} pose={pose} angle={(camera.angle ?? pose.angle) * (1 - fold)} />
           <div className="vuquy-3d card-svg-host" style={{ transform: insertTransform }}><Panel name="vuquy" data={data} /></div>
         </div>
       </div>
@@ -200,8 +212,8 @@ function Studio({ data, viewer, controls, mobile, leaving }) {
   )
 }
 
-function Reader({ data, viewer, controls, mobile, leaving, other }) {
-  const artwork = useArtwork(viewer, leaving)
+function Reader({ data, viewer, controls, mobile, leaving, other, setFold }) {
+  const artwork = useArtwork(viewer, leaving, setFold)
   const { view, camera: { zoom, renderZoom, x, y }, size: { w, h } } = viewer
   const [pw, ph] = sizes[view]
   const reverse = reverseFace[view]
@@ -216,9 +228,8 @@ function Reader({ data, viewer, controls, mobile, leaving, other }) {
       <div className="print" style={{ width: pw * fit, height: ph * fit, transform, willChange }}>
         <Panel name={view} data={data} />
         {turning &&
-          <div className={view === 'front' ? 'sheet-reverse hinged' : 'sheet-reverse'} aria-hidden="true">
+          <div className="sheet-reverse" aria-hidden="true">
             <Panel name={reverse} data={data} />
-            {reverse === 'top' && <Panel name="moon" data={data} />}
           </div>}
       </div>
     </div>
@@ -226,6 +237,7 @@ function Reader({ data, viewer, controls, mobile, leaving, other }) {
 }
 
 export function Stage({ data, viewer, preview = false, mobile = false }) {
+  const [fold, setFold] = useState(0)
   const sideTools = !preview && globalThis.matchMedia?.('(max-height:580px) and (orientation:landscape)').matches
   const controls = { bottom: sideTools ? 12 : 58, side: sideTools && mobile ? 52 : 0 }
   const scenes = viewer.previous ? [{ ...viewer, ...viewer.previous }, viewer] : [viewer]
@@ -237,7 +249,7 @@ export function Stage({ data, viewer, preview = false, mobile = false }) {
       {...viewer.handlers}>
       {scenes.map(scene => {
         const Scene = scene.model ? Studio : Reader
-        return <Scene key={scene.view} data={data} viewer={scene} controls={controls} mobile={mobile}
+        return <Scene key={scene.view} data={data} viewer={scene} controls={controls} mobile={mobile} fold={fold} setFold={setFold}
           leaving={scene !== viewer} other={scene !== viewer ? viewer.view : viewer.previous?.view} />
       })}
     </div>

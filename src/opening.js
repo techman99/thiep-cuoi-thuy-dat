@@ -1,12 +1,7 @@
 // Paper dimensions in the studio's coordinates: 2.5 px per mm.
 // All pieces share a centre while packed. The hinge of the card is 225 px above it.
 export const duration = 6800
-export const closingDuration = 2600
-export function advancePaper(time, delta, closing) {
-  return closing
-    ? Math.max(0, time - delta * duration / closingDuration)
-    : Math.min(duration, time + delta)
-}
+export const closingDuration = 5000
 
 const pullEnd = 3390
 const lerp = (a, b, p) => a + (b - a) * p
@@ -29,21 +24,37 @@ export function lotusAngle(angle) {
 }
 
 export function openingPose(time, portrait = false) {
-  const track = (start, end) => smooth(clamp((time - start) / (end - start)))
-  const turn = track(470, 1480)
-  const lid = track(1460, 2150) - track(3890, 4500)
-  const pull = track(2150, pullEnd)
-  const release = track(3250, 4120)
-  const returnTurn = track(4240, 4930)
-  const layDown = track(3880, 4840)
-  const spread = track(3320, 4680)
-  const opening = clamp((time - 4680) / (duration - 4680))
-  const angle = 90 * smooth(opening + .52 * opening * (1 - opening))
-  const extended = track(1540, 3220) - track(3510, 4680)
-  const frame = track(3030, 4350)
+  return paperPose(time, portrait, false)
+}
+
+export function closingPose(time, portrait = false) {
+  return paperPose(time, portrait, true)
+}
+
+function paperPose(time, portrait, closing) {
+  // Each motion shares the same physical endpoints. The first pair of times
+  // is measured from opening, the second from the start of the fold.
+  const progress = (start, end, foldStart, foldEnd) => closing
+    ? clamp((foldEnd - time) / (foldEnd - foldStart))
+    : clamp((time - start) / (end - start))
+  const track = (start, end, foldStart, foldEnd) => smooth(progress(start, end, foldStart, foldEnd))
+
+  // Ease the cranes and the cover down together. Leave a beat at the hinge
+  // before stacking the two prints and sliding them into the pocket.
+  const opening = progress(4680, duration, 0, 1340)
+  const angle = 90 * smooth(opening + (closing ? -.14 : .52) * opening * (1 - opening))
+  const returnTurn = track(4240, 4930, 1260, 1950)
+  const layDown = track(3880, 4840, 1360, 2080)
+  const spread = track(3320, 4680, 1410, 2540)
+  const release = track(3250, 4120, 1930, 2540)
+  const cardLift = track(3240, 3750, 2180, 2550) - track(4290, 4840, 1360, 1770)
+  const pull = track(2150, pullEnd, 2600, 3470)
+  const lid = track(1460, 2150, 3510, 3990) - track(3890, 4500, 1680, 2180)
+  const turn = track(470, 1480, 4000, 4770)
+  const extended = track(1540, 3220, 2720, 3920) - track(3510, 4680, 1410, 2430)
+  const frame = track(3030, 4350, 1780, 2770)
   const draw = 182 * pull
   const lift = arc(turn)
-  const cardLift = track(3240, 3750) - track(4290, 4840)
 
   // The outer face is at z=-4 and the pocket at z=8. The insert rests under
   // the folded card. Slide them together through the open right edge, along
@@ -52,9 +63,9 @@ export function openingPose(time, portrait = false) {
     turn: -180 * (1 - turn),
     lift: 8 - 4 * turn + 181 * sine(180 * turn) + 16 * lift,
     angle,
-    empty: track(3290, 3670),
+    empty: track(3290, 3670, 2210, 2540),
     sleeve: {
-      x: -draw + (portrait ? 48.5 * track(4080, 4680) : -209.5 * release),
+      x: -draw + (portrait ? 48.5 * track(4080, 4680, 1410, 1960) : -209.5 * release),
       y: (portrait ? 505 : 40) * release,
       z: 174 * sine(180 * returnTurn) + 13 * arc(returnTurn) - 7 * returnTurn,
       yaw: -6 * returnTurn,
@@ -63,7 +74,7 @@ export function openingPose(time, portrait = false) {
       lid,
     },
     card: {
-      x: draw * (1 - track(3510, 4640)),
+      x: draw * (1 - track(3510, 4640, 1420, 2430)),
       y: 75 * layDown,
       z: 54 * cardLift - 4 * layDown,
       pitch: -5 * cardLift,
@@ -79,13 +90,13 @@ export function openingPose(time, portrait = false) {
     // The camera tracks the centre of the pull, then eases down to the
     // established view. User orbit/zoom are applied on top of this motion.
     camera: {
-      frame, extended, lift, opening, closeup: 1 - track(0, 860),
-      yaw: lerp(-5 + 6 * turn, portrait ? 0 : 9, frame) + 4 * lift + (portrait ? -1.5 : 6) * arc(opening),
-      tilt: 15 + 6 * lift + 9 * frame + 29 * track(4640, 6670),
-      x: -35 * (track(1510, 2130) - track(2150, 2860)),
+      frame, extended, lift, opening, closeup: 1 - track(0, 860, 4450, closingDuration),
+      yaw: lerp(-5 + 6 * turn, portrait ? 0 : 9, frame) + 4 * lift + (closing ? 0 : (portrait ? -1.5 : 6) * arc(opening)),
+      tilt: 15 + 6 * lift + 9 * frame + 29 * track(4640, 6670, 40, 1400),
+      x: -35 * (track(1510, 2130, 3480, 3950) - track(2150, 2860, 2960, 3470)),
       y: 76 * lift + (portrait
-        ? -164 * frame + 140 * track(4970, 6650)
-        : -60 * track(4530, 5150) + 179 * track(4740, 6790)),
+        ? -164 * frame + 140 * track(4970, 6650, 50, 1250)
+        : closing ? 119 * smooth(opening) : -60 * track(4530, 5150) + 179 * track(4740, 6790)),
     },
   }
 }

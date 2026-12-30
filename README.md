@@ -57,7 +57,7 @@ Mở địa chỉ Vite in ra để xem thiệp. Thêm `/admin` vào địa chỉ
 ## Chỉnh nội dung
 
 - Chọn mặt thiệp bằng hàng nút phía trên bản xem trước. Thẻ **Thiệp 3D** hiển thị cả bộ gồm thiệp gấp, bao ngoài và tờ hôn lễ. Trên máy tính, nhấn **Ẩn khung sửa** để mở rộng bản xem trước và **Hiện khung sửa** để tiếp tục. Trên điện thoại, chuyển giữa hai thẻ **Xem trước** và **Chỉnh sửa**.
-- Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại. Nút **Mở lại thiệp** gấp thiệp và thu vào bao trong khoảng 2,6 giây. Thiệp nằm yên trong bao cho tới khi khách nhấn **Mở thiệp**.
+- Trang khách bắt đầu với phong bì đóng. Sau 3 giây chờ, gợi ý xuất hiện bên cạnh nút **Mở thiệp**. Nhấn nút để xem thiệp trượt ra khỏi bao rồi bung lên cùng đôi hạc. Chọn **Mở ngay** để bỏ qua phần còn lại. Nút **Mở lại thiệp** gấp thiệp và thu vào bao trong khoảng 5 giây. Thiệp nằm yên trong bao cho tới khi khách nhấn **Mở thiệp**.
 - Chọn một mặt thiệp để rút tờ đó ra xem. Chọn **Thiệp 3D** để đặt tờ giấy về vị trí cũ. Nếu thiết bị bật chế độ giảm chuyển động, các thao tác mở, gấp và đổi mặt thiệp diễn ra ngay lập tức.
 - Khi nhấn **Mở thiệp** hoặc **Mở lại thiệp**, góc nhìn tự về giữa và mức thu phóng trở về 100% trước khi thiệp chuyển động. Nếu đã ở góc nhìn chuẩn, thiệp mở hoặc gấp ngay.
 - Kéo để xoay ngay cả khi thiệp đang mở. Sau khi chọn vùng xem thiệp, nhấn phím cách để tạm dừng hoặc tiếp tục, nhấn **End** để mở ngay. Khi quay lại **Thiệp 3D** từ mặt thiệp khác, góc nhìn và tiến độ được giữ nguyên. Nút **Đặt lại góc nhìn** và phím **Home** đưa thiệp về giữa.

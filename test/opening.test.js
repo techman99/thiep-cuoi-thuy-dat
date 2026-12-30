@@ -1,19 +1,39 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advancePaper, closingDuration, craneAngle, duration, framing, lotusAngle, openingPose } from '../src/opening.js'
+import { closingDuration, closingPose, craneAngle, duration, framing, lotusAngle, openingPose } from '../src/opening.js'
 
-test('Folding retraces the same hinges and pocket faster and stops at the sealed envelope', () => {
-  assert.ok(closingDuration > 0 && closingDuration < duration)
+test('Folding eases the cover down, stacks the sheets and seals the pocket before the final turn', () => {
+  assert.ok(closingDuration < duration)
   for (const portrait of [false, true]) {
-    for (const fraction of [0, .25, .5, .75, 1]) {
-      const opening = advancePaper(0, fraction * duration, false)
-      const closing = advancePaper(duration, (1 - fraction) * closingDuration, true)
-      assert.deepEqual(openingPose(closing, portrait), openingPose(opening, portrait))
+    let last = closingPose(0, portrait)
+    let aligned = false
+    assert.deepEqual(last, openingPose(duration, portrait))
+    for (let t = 10; t <= closingDuration; t += 10) {
+      const next = closingPose(t, portrait)
+      const { sleeve, card, insert, angle, turn } = next
+      // Limit the angular velocity of the cover and both 180 degree turns.
+      assert.ok(angle <= last.angle && last.angle - angle < 1.2)
+      assert.ok(turn <= last.turn && last.turn - turn < 4)
+      assert.ok(sleeve.turn <= last.sleeve.turn && last.sleeve.turn - sleeve.turn < 4)
+      if (angle > 0) assert.equal(card.x, 0)
+      // In portrait the envelope starts below the card, then moves to its side.
+      if (card.x - sleeve.x >= 335) aligned = true
+      if (aligned && card.x - sleeve.x < 335) {
+        assert.equal(card.x, insert.x)
+        assert.equal(Math.abs(card.y) + Math.abs(insert.y) + Math.abs(sleeve.y), 0)
+        assert.equal(next.empty, 0)
+        if (card.x) assert.equal(sleeve.lid, 1)
+      }
+      if (turn < 0) {
+        assert.equal(sleeve.lid, 0)
+        assert.equal(card.x, 0)
+      }
+      last = next
     }
+    assert.ok(aligned)
+    assert.deepEqual(last, openingPose(0, portrait))
+    assert.deepEqual(closingPose(closingDuration + 80, portrait), last)
   }
-  assert.equal(advancePaper(duration, closingDuration + 10, true), 0)
-  assert.equal(advancePaper(0, 80, true), 0)
-  assert.equal(advancePaper(duration - 5, 10, false), duration)
 })
 
 test('Both prints stay inside the envelope until the lid opens and clear the pocket before spreading', () => {
