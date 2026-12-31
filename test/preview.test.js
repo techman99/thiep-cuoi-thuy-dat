@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { readContent } from '../server/api.js'
 import { withMetadata } from '../server/metadata.js'
 import { fields, printDetails } from '../shared/content.js'
-import { paperMetrics, prepareImages, preparePrint } from '../src/printAssets.js'
+import { paperMetrics, prepareImages, preparePrint, setTexture, sheetTexture, textureLimit } from '../src/printAssets.js'
 
 // Load the JSX without starting a listener or mounting the admin API.
 const vite = await createServer({
@@ -227,29 +227,55 @@ test('The open and fold button waits for the camera to return to the standard vi
   }
 })
 
-test('Each piece retains its reading resolution while sealed, unfolded and zoomed', () => {
+const layerScale = (html, name) => Number(html.split(`--${name}-scale:`)[1].match(/^[\d.]+/)[0])
+
+test('Each piece keeps its reading resolution at rest, and a zoomed 3D set stays within its own texture', () => {
   const faces = { envelope: 'envelope', envBack: 'envelope', vuquy: 'insert', front: 'print', bottom: 'print', back: 'print' }
-  const scale = (html, name) => Number(html.split(`--${name}-scale:`)[1].match(/^[\d.]+/)[0])
+  const heights = { envelope: 470, insert: 440, print: 450 }
   for (const zoom of [1, 2.85]) {
     const closed = render('studio', null, details, { zoom })
     const open = render('studio', null, details, { zoom }, 'open')
     for (const [view, layer] of Object.entries(faces)) {
-      const reader = render(view, null, details, { zoom })
-      assert.equal(scale(closed, layer), scale(reader, 'reader'), view)
-      assert.equal(scale(open, layer), scale(closed, layer), view)
+      const reading = layerScale(render(view, null, details, { zoom }), 'reader')
+      assert.equal(layerScale(closed, layer), Math.min(reading, textureLimit(heights[layer], setTexture, 1)), view)
+      assert.equal(layerScale(open, layer), layerScale(closed, layer), view)
+      if (zoom === 1) assert.equal(layerScale(closed, layer), reading, view)
     }
   }
-  const zoomed = scale(render('studio', null, details, { zoom: 2 }), 'envelope')
-  assert.ok(zoomed > scale(render('studio'), 'envelope'))
+  const zoomed = layerScale(render('studio', null, details, { zoom: 2 }), 'envelope')
+  assert.ok(zoomed > layerScale(render('studio'), 'envelope'))
 })
 
-test('Moving paper covers the device pixels on high-density phones without changing its projected size', () => {
+test('A dense phone screen gets every device pixel of a sheet without an oversized texture', () => {
   for (const size of [[130, 180], [126, 176], [138, 188]]) {
-    const metrics = dpr => paperMetrics(size, { w: 393, h: 640 }, { side: 0, bottom: 58 }, true, 1, dpr)
+    const metrics = (dpr, texture) => paperMetrics(size, { w: 393, h: 640 }, { side: 0, bottom: 58 }, true, 1, dpr, texture)
     for (const dpr of [1, 2, 3]) {
-      const { width, fit, scale } = metrics(dpr)
-      assert.equal(fit, metrics(1).fit)
-      assert.ok(width * scale >= width * fit * dpr)
+      const sheet = metrics(dpr)
+      assert.equal(sheet.fit, metrics(1).fit)
+      // The browser multiplies a layer by the display density, so the fitted size covers the screen.
+      assert.ok(sheet.scale >= sheet.fit)
+      assert.ok(sheet.height * sheet.scale * dpr <= sheetTexture)
+      const piece = metrics(dpr, setTexture)
+      assert.ok(piece.height * piece.scale * dpr <= setTexture)
+      assert.ok(piece.scale <= sheet.scale)
+    }
+    assert.ok(metrics(3).scale <= metrics(1).scale)
+  }
+})
+
+test('No layer of the 3D set outgrows its texture on a 3x phone, at rest or zoomed', t => {
+  const density = globalThis.devicePixelRatio
+  globalThis.devicePixelRatio = 3
+  t.after(() => { globalThis.devicePixelRatio = density })
+  const heights = { print: 450, envelope: 470, insert: 440, art: 270, moon: 450, wing: 270 }
+  for (const zoom of [1, 2.85]) {
+    const viewer = {
+      view: 'studio', phase: 'open', model: true, size: { w: 393, h: 640 },
+      camera: { zoom, tilt: 53, yaw: 9, x: 0, y: 0 },
+    }
+    const html = renderToStaticMarkup(createElement(Stage, { viewer, data: details, mobile: true }))
+    for (const [layer, height] of Object.entries(heights)) {
+      assert.ok(height * layerScale(html, layer) * 3 <= setTexture, `${layer} at zoom ${zoom}`)
     }
   }
 })

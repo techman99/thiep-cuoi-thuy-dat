@@ -20,10 +20,22 @@ export async function preparePrint(stage, fonts) {
   await fonts.ready
 }
 
+// The longest side of a layer in device pixels. The reader shows one flat
+// sheet. The 3D set keeps some twenty layers at once, so each one is smaller.
+export const sheetTexture = 4096
+export const setTexture = 2048
+
+// A layer is rasterised at its layout size times the display density. A sheet
+// enlarged 3.5 times on a 3x phone gets a texture 10.5 times longer on each side.
+export function textureLimit(height, texture, dpr = globalThis.devicePixelRatio || 1) {
+  return Math.max(1, Math.floor(texture / (height * dpr) * 2) / 2)
+}
+
 // All faces use the same 2.5 CSS px/mm master both on the table and in
 // the reader. Choose the sampling density before a turn, not from its
 // first (often edge-on) frame. Keep textures bounded on dense screens.
-export function paperMetrics([mmWidth, mmHeight], size, controls, mobile, zoom, dpr = globalThis.devicePixelRatio || 1) {
+export function paperMetrics([mmWidth, mmHeight], size, controls, mobile, zoom,
+  dpr = globalThis.devicePixelRatio || 1, texture = sheetTexture) {
   const width = mmWidth * 2.5
   const height = mmHeight * 2.5
   const margin = mobile ? 12 : 16
@@ -31,9 +43,9 @@ export function paperMetrics([mmWidth, mmHeight], size, controls, mobile, zoom, 
     (size.w - controls.side - 2 * margin) / width,
     (size.h - controls.bottom - 28) / height,
   ))
-  // A moving SVG can be sampled at one pixel per layout pixel, even on
-  // high-DPI phones. Cover the projected device pixels before compositing.
-  const limit = Math.max(1, Math.floor(4096 / (height * Math.min(dpr, 2)) * 2) / 2)
-  const scale = Math.min(limit, Math.max(1, Math.ceil(fit * Math.max(2, dpr, zoom * 1.2) * 2) / 2))
+  // The browser already multiplies the layer by the display density. Sample
+  // twice per pixel on a 1x screen and leave a fifth to spare on a denser one.
+  const sampling = Math.max(1.2, 2 / dpr, zoom * 1.2)
+  const scale = Math.min(textureLimit(height, texture, dpr), Math.max(1, Math.ceil(fit * sampling * 2) / 2))
   return { width, height, fit, scale }
 }

@@ -41,6 +41,9 @@ export function useViewer(start = 'studio') {
   const position = useRef(initial)
   const motion = useRef(null)
   const fingers = useRef(new Map())
+  // The stage notes when a sheet takes off. A face requested during the flight waits here.
+  const flight = useRef(0)
+  const queued = useRef(null)
   const model = view === 'studio'
 
   useLayoutEffect(() => {
@@ -101,14 +104,27 @@ export function useViewer(start = 'studio') {
     // Expanding a section and focusing a field can request the same face
     // twice. Let the first transition finish before allowing a camera reset.
     if (next === view) {
+      queued.current = null
       if (!previous) reset()
       return
     }
+    const back = previous?.view === next
+    const reversing = back && (model || next === 'studio')
+    // Rapid taps would cut every sheet off in mid-air and mount a new set of
+    // layers each time. Let the sheet land, then go to the last face requested.
+    // A flight lasts under two seconds, so an older mark is no longer in the air.
+    const flying = previous && flight.current && performance.now() - flight.current < 3000
+    if (flying && !reversing) {
+      queued.current = [next, targetCamera]
+      return
+    }
+    queued.current = null
     const positionBeforeSelection = position.current
     if (model) studioCamera.current = positionBeforeSelection
     fingers.current.clear()
-    const reversing = previous?.view === next && (model || next === 'studio')
-    const destination = reversing ? previous.camera : next === 'studio' ? studioCamera.current : initial
+    const destination = back ? previous.camera : next === 'studio' ? studioCamera.current : initial
+    // A face that is still decoding hasn't replaced the one on screen.
+    const waiting = previous && !flying
     moveTo(targetCamera ?? destination)
     // Keep the actual paper on screen until the new print is ready to lift.
     if (!reducedMotion() && printStatus === 'ready' && size.w && size.h) {
@@ -117,10 +133,21 @@ export function useViewer(start = 'studio') {
       const progress = reversing
         ? stage.current.querySelector('.print')?.getAnimations?.()[0]?.effect.getComputedTiming().progress
         : undefined
-      if (!reversing || progress != null) setPrevious({ view, model, camera: positionBeforeSelection, phase, progress })
+      if (waiting) {
+        if (!back) setPrevious(previous)
+      } else if (!reversing || progress != null) {
+        setPrevious({ view, model, camera: positionBeforeSelection, phase, progress })
+      }
     }
     setView(next)
   }
+
+  useEffect(() => {
+    if (previous || !queued.current) return
+    const [next, targetCamera] = queued.current
+    queued.current = null
+    select(next, targetCamera)
+  }, [previous])
 
   function openInvitation() {
     if (motion.current?.centering) return
@@ -231,5 +258,5 @@ export function useViewer(start = 'studio') {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
     onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
   }
-  return { view, previous, setPrevious, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
+  return { view, previous, setPrevious, flight, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
 }

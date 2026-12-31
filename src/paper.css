@@ -294,9 +294,9 @@
 
 /* Render the whole paper layer at its target resolution before the 3D
    transform. Scaling just the inner SVG leaves a low-resolution layer. */
-.moon-3d-layer { --detail-scale: max(3, var(--print-scale)) }
+.moon-3d-layer { --detail-scale: var(--moon-scale) }
 .cut-paper, .cut-back { --detail-scale: var(--art-scale) }
-.wing > div { --detail-scale: max(3, var(--art-scale)) }
+.wing > div { --detail-scale: var(--wing-scale) }
 .envelope-front,
 .insert-face,
 .lower-inside-face,

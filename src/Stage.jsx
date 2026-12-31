@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { Panel, sizes } from './Panel.jsx'
-import { paperMetrics, prepareImages } from './printAssets.js'
+import { paperMetrics, prepareImages, setTexture, textureLimit } from './printAssets.js'
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
@@ -59,7 +59,7 @@ export function ViewButtons({ viewer, title, preview = false }) {
 function useArtwork(viewer, leaving, setFold) {
   const face = useRef(null)
   const [pending, setPending] = useState(true)
-  const { previous, setPrevious, view, size, sound } = viewer
+  const { previous, setPrevious, flight, view, size, sound } = viewer
   useLayoutEffect(() => {
     let active = true
     const show = () => { if (active) setPending(false) }
@@ -76,8 +76,14 @@ function useArtwork(viewer, leaving, setFold) {
   useLayoutEffect(() => {
     if (leaving || pending || !previous) return
     const incoming = face.current
-    return moveSheet(incoming.previousElementSibling, incoming, previous, view, () => setPrevious(null), setFold)
-  }, [pending, leaving, previous, view, size, setPrevious, setFold])
+    const stop = moveSheet(incoming.previousElementSibling, incoming, previous, view, () => setPrevious(null), setFold)
+    if (!stop) return
+    flight.current = performance.now()
+    return () => {
+      flight.current = 0
+      stop()
+    }
+  }, [pending, leaving, previous, view, size, setPrevious, setFold, flight])
   return { ref: face, 'data-pending': pending || undefined, 'aria-hidden': leaving || undefined }
 }
 
@@ -170,14 +176,16 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
   const fit = framing(aim, width, height, portrait, mobile)
   const rest = framing({ frame: 1, extended: 0 }, width, height, portrait, mobile)
   // Use the reading size for each physical piece, even while it's folded or
-  // far from the camera. A returning zoomed sheet needs the same resolution.
-  const sheetScale = name => paperMetrics(sizes[name], viewer.size, controls, mobile, renderZoom).scale
+  // far from the camera, up to the smaller texture allowed for the 3D set.
+  const sheetScale = name =>
+    paperMetrics(sizes[name], viewer.size, controls, mobile, renderZoom, undefined, setTexture).scale
   const printScale = sheetScale('front')
   const envelopeScale = sheetScale('envelope')
   const insertScale = sheetScale('vuquy')
   const projectedScale = fit * zoom
-  const maxArtScale = Math.max(3, Math.floor(4096 / (270 * (globalThis.devicePixelRatio || 1))))
-  const artScale = Math.min(maxArtScale, Math.max(2, Math.ceil(rest * renderZoom * 4) / 2))
+  const artScale = Math.min(textureLimit(270, setTexture), Math.max(2, Math.ceil(rest * renderZoom * 4) / 2))
+  // The moon and the crane wings keep three samples per pixel where the texture allows.
+  const detail = (scale, height) => Math.max(scale, Math.min(3, textureLimit(height, setTexture)))
   const pitch = tilt - 53 + aim.tilt
   const roll = yaw - 9 + aim.yaw
   const transform = `translate3d(${x + aim.x * projectedScale - controls.side / 2}px, ${y + aim.y * projectedScale - controls.bottom / 2}px, 0)
@@ -197,7 +205,7 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
       data-phase={viewer.phase} data-hinge-angle={pose.angle} data-packed={pose.empty < 1 || undefined}>
       <div className={`turntable-3d${portrait ? ' portrait' : ''}`} style={{
         transform, '--print-scale': printScale, '--art-scale': artScale, '--envelope-scale': envelopeScale,
-        '--insert-scale': insertScale,
+        '--insert-scale': insertScale, '--moon-scale': detail(printScale, 450), '--wing-scale': detail(artScale, 270),
       }}>
         <div className="sleeve-shadow" style={{ opacity: raised, transform: shadow }} />
         <div className="paper-bundle" style={{ transform: bundle }}
