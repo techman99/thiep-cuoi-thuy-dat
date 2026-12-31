@@ -4,7 +4,7 @@ import { paperMetrics, prepareImages, setTexture, textureLimit } from './printAs
 import Icon from './Icon.jsx'
 import Envelope from './Envelope.jsx'
 import { EditingField } from './fieldPreview.js'
-import { craneAngle, flapDepth, framing, lotusAngle, projectHinge } from './opening.js'
+import { closingPose, craneAngle, flapDepth, framing, lotusAngle, openingPose, projectHinge } from './opening.js'
 import { useOpening } from './useOpening.js'
 import { moveSheet, reverseFace } from './sheetMotion.js'
 
@@ -55,6 +55,13 @@ export function ViewButtons({ viewer, title, preview = false }) {
   ))
 }
 
+// Whether the card is still inside its envelope at this moment of the opening.
+function packed({ phase, elapsed }) {
+  if (phase === 'open') return false
+  if (phase === 'closed') return true
+  return (phase === 'closing' ? closingPose : openingPose)(elapsed?.current ?? 0).empty < 1
+}
+
 // Keep the previous sheet in place until the new artwork can move as one piece.
 function useArtwork(viewer, leaving, setFold) {
   const face = useRef(null)
@@ -70,7 +77,8 @@ function useArtwork(viewer, leaving, setFold) {
   }, [])
   useLayoutEffect(() => {
     if (leaving || pending || !previous) return
-    const folding = (previous.view === 'front' && view === 'studio') || (previous.view === 'studio' && view === 'front')
+    const flat = previous.view === 'studio' ? view : view === 'studio' ? previous.view : null
+    const folding = flat === 'front' || (flat === 'back' && !packed(viewer))
     sound?.current?.effect(folding ? 'fold' : view === 'studio' ? 'slide' : 'turn')
   }, [pending, leaving, previous, view, sound])
   useLayoutEffect(() => {
@@ -227,7 +235,9 @@ function Studio({ data, viewer, controls, mobile, leaving, fold, setFold }) {
 function Reader({ data, viewer, controls, mobile, leaving, other, setFold }) {
   const artwork = useArtwork(viewer, leaving, setFold)
   const { view, camera: { zoom, renderZoom = zoom, x, y } } = viewer
-  const reverse = reverseFace[view]
+  // Out of its envelope the card folds shut and turns over to its thank-you
+  // side, so the other side of that print is the cover instead of the inner page.
+  const reverse = view === 'back' && other === 'studio' && !packed(viewer) ? 'front' : reverseFace[view]
   const turning = reverse && (other === 'studio' || (!leaving && other === reverse))
   const { width, height, fit, scale } = paperMetrics(sizes[view], viewer.size, controls, mobile, renderZoom)
   const transform = `translate(${x}px, ${y - controls.bottom / 2}px) scale(${fit * zoom})`

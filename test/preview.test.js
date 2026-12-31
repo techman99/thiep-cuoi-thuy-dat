@@ -162,6 +162,17 @@ test('Sheet changes keep the outgoing print behind one accessible reader and pai
     assert.equal(cover.match(/data-panel="top"/g).length, 1)
     assert.doesNotMatch(cover, /sheet-reverse/)
   }
+  // Out of the envelope the folded card turns over, so the cover is behind the thank-you print.
+  const behind = html => html.match(/class="sheet-reverse"[^>]*><svg[^>]*data-panel="(\w+)"/)?.[1]
+  assert.equal(behind(transition('studio', 'back')), 'front')
+  assert.equal(behind(transition('back', 'studio')), 'front')
+  const sealed = renderToStaticMarkup(createElement(Stage, {
+    data: details, viewer: {
+      view: 'back', model: false, camera, phase: 'closed', size: { w: 960, h: 760 },
+      previous: { view: 'studio', model: true, camera, phase: 'closed' },
+    },
+  }))
+  assert.equal(behind(sealed), 'bottom')
   assert.doesNotMatch(transition('vuquy', 'front'), /sheet-reverse/)
   assert.doesNotMatch(render('back'), /sheet-reverse|viewport-3d/)
 })

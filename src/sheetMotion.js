@@ -18,10 +18,9 @@ function sheetOrigin(studio, print, view) {
     if (edge < 0) pose = pose.rotate(0, 180)
   } else if (view === 'front') {
     pose = pose.translate(0, 0, flapDepth(0)).multiply(matrix(piece.querySelector('.upper-front-cover')))
-  } else if (view === 'bottom' || view === 'back') {
-    // Both sides start at the visible page, including its depth.
+  } else if (view === 'bottom') {
+    // Start at the visible page, including its depth.
     pose = pose.multiply(matrix(piece.querySelector('.lower-inside-face')))
-    if (view === 'back') pose = pose.rotate(0, 180)
   } else if (view === 'envelope') {
     pose = pose.multiply(matrix(piece.querySelector('.envelope-front')))
   }
@@ -35,26 +34,44 @@ export const reverseFace = { back: 'bottom', bottom: 'back', envelope: 'envBack'
 
 // Close the real hinge first. At the exact folded position a single,
 // equally detailed sheet lifts all the way to its final reading plane.
-function focusCover(studio, reader, play, foldEnd) {
+// For the thank-you side the folded card also turns over on its way up.
+function focusCover(studio, reader, play, foldEnd, turned) {
   const print = reader.querySelector('.print')
   const cover = studio.querySelector('.upper-front-cover')
-  const origin = sheetOrigin(studio, print, 'front').origin.toString()
+  const origin = sheetOrigin(studio, print, 'front').origin
+  const rest = print.style.transform
   reader.style.perspective = studio.style.perspective
-  play(print, [
-    { transform: origin },
-    { transform: origin, offset: foldEnd, easing: 'cubic-bezier(.37,0,.2,1)' },
-    { transform: print.style.transform },
-  ])
+  if (turned) {
+    // The back of this print carries the cover, so it starts face down on the
+    // folded card. Pass through the edge-on position to turn by the short way.
+    const closed = origin.rotate(0, 180).toString()
+    play(print, [
+      { transform: closed },
+      { transform: closed, offset: foldEnd, easing: lift },
+      { transform: `${rest} translateZ(35px) scale(.86) rotateY(90deg)`, offset: foldEnd + (1 - foldEnd) * .55, easing: land },
+      { transform: rest },
+    ])
+  } else {
+    play(print, [
+      { transform: origin.toString() },
+      { transform: origin.toString(), offset: foldEnd, easing: 'cubic-bezier(.37,0,.2,1)' },
+      { transform: rest },
+    ])
+  }
   play(reader, [
     { visibility: 'hidden', easing: 'steps(1, end)' },
     { visibility: 'visible', offset: foldEnd },
     { visibility: 'visible' },
   ])
-  play(cover, [
-    { visibility: 'visible' },
-    { visibility: 'hidden', offset: foldEnd },
-    { visibility: 'hidden' },
-  ])
+  // The cover alone lifts off the card. A turn takes the whole folded card and its shadow.
+  const lifted = turned ? [studio.querySelector('.popup-card-3d'), studio.querySelector('.card-contact')] : [cover]
+  for (const node of lifted) {
+    play(node, [
+      { visibility: 'visible' },
+      { visibility: 'hidden', offset: foldEnd },
+      { visibility: 'hidden' },
+    ])
+  }
   play(studio, [
     { opacity: 1, offset: foldEnd },
     { opacity: 0, offset: .94 },
@@ -90,7 +107,7 @@ function liftSheet(studio, reader, view, play) {
   } else {
     // Interpolate directly between the two planes. No extra roll or
     // overshoot at either end, including when the animation runs in reverse.
-    const attached = view === 'bottom' || view === 'back'
+    const attached = view === 'bottom'
     const hide = node => play(node, [{ visibility: 'hidden' }, { visibility: 'hidden' }])
     if (attached) {
       // The cutouts stand in front of the lower page. Keep them above it
@@ -160,7 +177,9 @@ export function moveSheet(outgoing, incoming, { view: from, progress }, to, fini
   const studio = returning ? incoming : from === 'studio' ? outgoing : null
   const sheet = returning ? outgoing : incoming
   const view = returning ? from : to
-  const cover = studio && view === 'front' && !studio.hasAttribute('data-packed')
+  // Out of its envelope, the card closes before showing either of its covers.
+  const cover = studio && (view === 'front' || view === 'back') && !studio.hasAttribute('data-packed')
+  const turned = cover && view === 'back'
   const angle = cover ? Number(studio.dataset.hingeAngle) : 0
   const foldTime = 1050 * angle / 90
   const readers = [outgoing, incoming].filter(node => node.classList.contains('reader'))
@@ -169,10 +188,14 @@ export function moveSheet(outgoing, incoming, { view: from, progress }, to, fini
     reader.style.perspective = '1350px'
   }
   const animations = []
-  const options = { duration: (studio ? 820 : 660) + foldTime * .7, direction: returning ? 'reverse' : 'normal', fill: 'both' }
+  // Turning the folded card over takes a little longer than lifting it.
+  const options = {
+    duration: (studio ? 820 : 660) + (turned ? 260 : 0) + foldTime * .7,
+    direction: returning ? 'reverse' : 'normal', fill: 'both',
+  }
   const foldEnd = foldTime / options.duration
   const play = (node, frames) => animations.push(node.animate(frames, options))
-  if (cover) focusCover(studio, sheet, play, foldEnd)
+  if (cover) focusCover(studio, sheet, play, foldEnd, turned)
   else if (studio) liftSheet(studio, sheet, view, play)
   else exchangeSheets(outgoing, incoming, from, to, play)
   if (progress != null) {
@@ -183,21 +206,18 @@ export function moveSheet(outgoing, incoming, { view: from, progress }, to, fini
   // including when the user reverses the motion by tapping the previous tab.
   const reverse = sheet.querySelector('.sheet-reverse')
   let frame
-  if (foldTime) {
-    function syncHinge() {
-      const t = Math.min(1, animations[0].effect.getComputedTiming().progress / foldEnd)
-      setFold(t * t * (3 - 2 * t))
-      frame = requestAnimationFrame(syncHinge)
+  if (foldTime || reverse) {
+    function sync() {
+      if (foldTime) {
+        const t = Math.min(1, animations[0].effect.getComputedTiming().progress / foldEnd)
+        setFold(t * t * (3 - 2 * t))
+      }
+      // Some WebKit compositors flatten the two SVG layers. Keep the visible
+      // side on top even when the turn starts from a tilted or rotated camera.
+      if (reverse) reverse.style.zIndex = matrix(reverse.parentElement).m33 < 0 ? '2' : ''
+      frame = requestAnimationFrame(sync)
     }
-    syncHinge()
-  } else if (reverse) {
-    // Some WebKit compositors flatten the two SVG layers. Keep the visible
-    // side on top even when the turn starts from a tilted or rotated camera.
-    function syncSide() {
-      reverse.style.zIndex = matrix(reverse.parentElement).m33 < 0 ? '2' : ''
-      frame = requestAnimationFrame(syncSide)
-    }
-    syncSide()
+    sync()
   }
   animations[0].onfinish = finish
   media.addEventListener?.('change', finish)
