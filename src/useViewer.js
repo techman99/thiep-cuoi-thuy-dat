@@ -41,6 +41,7 @@ export function useViewer(start = 'studio') {
   const position = useRef(initial)
   const motion = useRef(null)
   const fingers = useRef(new Map())
+  const tap = useRef(null)
   // The stage notes when a sheet takes off. A face requested during the flight waits here.
   const flight = useRef(0)
   const queued = useRef(null)
@@ -196,6 +197,8 @@ export function useViewer(start = 'studio') {
 
   function onPointerDown(e) {
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    // One finger that lifts where it landed is a tap, not a turn of the table.
+    tap.current = fingers.current.size === 1 && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   function onPointerMove(e) {
@@ -212,6 +215,17 @@ export function useViewer(start = 'studio') {
   }
   function release(e) {
     fingers.current.delete(e.pointerId)
+    tap.current = null
+  }
+  function onPointerUp(e) {
+    const start = tap.current
+    release(e)
+    if (start?.id !== e.pointerId || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return
+    // A tap on the sealed envelope opens it, as the button does.
+    const sleeve = model && phase === 'closed' && !previous &&
+      e.currentTarget.querySelector('.envelope-front')?.getBoundingClientRect()
+    if (sleeve && e.clientX >= sleeve.left && e.clientX <= sleeve.right &&
+        e.clientY >= sleeve.top && e.clientY <= sleeve.bottom) openInvitation()
   }
   function onKeyDown(e) {
     const active = model && (phase === 'opening' || phase === 'paused')
@@ -256,7 +270,7 @@ export function useViewer(start = 'studio') {
 
   const handlers = {
     ref: stage, onPointerDown, onPointerMove, onKeyDown,
-    onLostPointerCapture: release, onPointerUp: release, onPointerCancel: release,
+    onLostPointerCapture: release, onPointerUp, onPointerCancel: release,
   }
   return { view, previous, setPrevious, flight, camera, size, model, phase, setPhase, elapsed, openInvitation, printStatus, handlers, select, reset, magnify }
 }

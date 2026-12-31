@@ -85,7 +85,8 @@ function Music({ sound, track: { title, state, canShuffle } }) {
   const playing = state === 'playing' || state === 'loading'
   const label = playing ? 'Tắt nhạc' : state === 'error' ? 'Thử phát lại' : 'Bật nhạc'
   const icon = state === 'muted' ? 'mute' : state === 'error' ? 'replay' : playing ? 'music' : 'play'
-  const caption = state === 'blocked' ? 'Chạm để bật nhạc' : state === 'error' ? 'Thử phát lại' : title
+  // A blocked song starts with the visitor's first touch anywhere, so it needs no separate prompt.
+  const caption = state === 'error' ? 'Thử phát lại' : title
   return <div className="music-controls" role="group" aria-label="Nhạc nền">
     <button className="music-toggle" type="button" data-state={state} title={label + ' · ' + title}
       aria-label={label + ' · ' + title} onClick={() => sound.current?.toggle()}>
