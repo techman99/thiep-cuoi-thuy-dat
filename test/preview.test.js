@@ -290,7 +290,7 @@ test('The envelope opens on its long side while the pop-up still hinges at the t
 
 test('Only the admin preview offers the back of the envelope', () => {
   const views = viewLabels('Hôn lễ')
-  assert.deepEqual(Object.keys(views), ['studio', 'vuquy', 'bottom', 'front', 'back', 'envelope'])
+  assert.deepEqual(Object.keys(views), ['studio', 'vuquy', 'bottom', 'back', 'front', 'envelope'])
   assert.deepEqual(viewLabels('Hôn lễ', true), { ...views, envBack: 'Lưng bao' })
   const guest = renderToStaticMarkup(createElement(Guest, { data: draft }))
   assert.doesNotMatch(guest, /data-view="envBack"/)

@@ -11,7 +11,7 @@ import { moveSheet, reverseFace } from './sheetMotion.js'
 export function viewLabels(title, preview = false) {
   return {
     studio: 'Thiệp 3D', vuquy: title || 'Hôn lễ', bottom: 'Mời tiệc',
-    front: 'Bìa trước', back: 'Cảm ơn', envelope: 'Bao ngoài',
+    back: 'Cảm ơn', front: 'Bìa trước', envelope: 'Bao ngoài',
     ...(preview ? { envBack: 'Lưng bao' } : {}),
   }
 }

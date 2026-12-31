@@ -113,7 +113,7 @@ function liftSheet(studio, reader, view, play) {
   }
 }
 
-const order = ['vuquy', 'bottom', 'front', 'back', 'envelope', 'envBack']
+const order = ['vuquy', 'bottom', 'back', 'front', 'envelope', 'envBack']
 
 function exchangeSheets(outgoing, incoming, from, to, play) {
   const sign = order.indexOf(to) > order.indexOf(from) ? 1 : -1
